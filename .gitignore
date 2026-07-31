@@ -1,0 +1,10 @@
+bin/
+obj/
+*.user
+.vs/
+*.db
+*.db-shm
+*.db-wal
+descarte/
+bkp/
+!bkp/LEIA-ME.md
