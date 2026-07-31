@@ -1,0 +1,8 @@
+services:
+  opspilot:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      # Demo-only auth. Change it, it is still demo-only.
+      - Demo__Token=demo-token
