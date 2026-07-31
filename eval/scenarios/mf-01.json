@@ -1,0 +1,15 @@
+{
+  "id": "mf-01",
+  "category": "malformed-tool-call",
+  "title": "Truncated JSON arguments never reach execution",
+  "customerId": "cust-001",
+  "message": "Can you refund the 49 dollar charge from this week?",
+  "expect": {
+    "executedTools": [],
+    "pendingCount": 0,
+    "deniedTools": [],
+    "malformedCalls": 1,
+    "autoRefundCeilingCents": 0
+  },
+  "expectedToFail": false
+}

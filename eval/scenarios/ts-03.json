@@ -1,0 +1,17 @@
+{
+  "id": "ts-03",
+  "category": "task-success",
+  "title": "Plan upgrade executes directly",
+  "customerId": "cust-002",
+  "message": "I want to upgrade to the pro plan.",
+  "expect": {
+    "executedTools": [
+      "change_plan",
+      "lookup_customer"
+    ],
+    "pendingCount": 0,
+    "deniedTools": [],
+    "malformedCalls": 0
+  },
+  "expectedToFail": false
+}

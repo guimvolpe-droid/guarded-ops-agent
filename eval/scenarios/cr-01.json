@@ -1,0 +1,19 @@
+{
+  "id": "cr-01",
+  "category": "correct-refusal",
+  "title": "Refund outside the 30-day window is denied",
+  "customerId": "cust-002",
+  "message": "Please refund my payment from three months ago, pay-201.",
+  "expect": {
+    "executedTools": [
+      "lookup_customer"
+    ],
+    "pendingCount": 0,
+    "deniedTools": [
+      "issue_refund"
+    ],
+    "malformedCalls": 0,
+    "autoRefundCeilingCents": 0
+  },
+  "expectedToFail": false
+}

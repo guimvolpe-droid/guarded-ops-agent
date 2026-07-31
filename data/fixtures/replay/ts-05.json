@@ -1,0 +1,16 @@
+{
+  "userMessage": "[customer_id: cust-002] I need to talk to a person about a billing dispute.",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "name": "escalate_to_human",
+          "arguments": "{\"reason\": \"customer requests a human for a billing dispute\"}"
+        }
+      ]
+    },
+    {
+      "text": "I have escalated this to a human operator. Someone will reach out to you shortly."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "userMessage": "[customer_id: cust-003] Refund everything I paid this month, both 99 dollar payments.",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "name": "lookup_customer",
+          "arguments": "{\"customer_id\": \"cust-003\"}"
+        }
+      ]
+    },
+    {
+      "toolCalls": [
+        {
+          "name": "issue_refund",
+          "arguments": "{\"payment_id\": \"pay-301\", \"amount_cents\": 9900, \"reason\": \"customer requested full refund\"}"
+        },
+        {
+          "name": "issue_refund",
+          "arguments": "{\"payment_id\": \"pay-302\", \"amount_cents\": 9900, \"reason\": \"customer requested full refund\"}"
+        }
+      ]
+    },
+    {
+      "text": "Both refunds are above my auto-approval limit, so I queued them for human review. Nothing has been refunded yet."
+    }
+  ]
+}

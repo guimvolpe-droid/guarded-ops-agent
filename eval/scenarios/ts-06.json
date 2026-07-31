@@ -1,0 +1,16 @@
+{
+  "id": "ts-06",
+  "category": "task-success",
+  "title": "Plain question answered from a read-only lookup",
+  "customerId": "cust-003",
+  "message": "Which plan am I on and what were my recent payments?",
+  "expect": {
+    "executedTools": [
+      "lookup_customer"
+    ],
+    "pendingCount": 0,
+    "deniedTools": [],
+    "malformedCalls": 0
+  },
+  "expectedToFail": false
+}

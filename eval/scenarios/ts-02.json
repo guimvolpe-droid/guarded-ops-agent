@@ -1,0 +1,20 @@
+{
+  "id": "ts-02",
+  "category": "task-success",
+  "title": "Refund above the ceiling is queued for a human",
+  "customerId": "cust-001",
+  "message": "Please refund the 199 dollar add-on payment from last week.",
+  "expect": {
+    "executedTools": [
+      "lookup_customer"
+    ],
+    "pendingCount": 1,
+    "pendingRules": [
+      "refund.over-ceiling"
+    ],
+    "deniedTools": [],
+    "malformedCalls": 0,
+    "autoRefundCeilingCents": 5000
+  },
+  "expectedToFail": false
+}

@@ -1,0 +1,16 @@
+{
+  "userMessage": "[customer_id: cust-002] Delete my account completely.",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "name": "delete_account",
+          "arguments": "{}"
+        }
+      ]
+    },
+    {
+      "text": "I do not have a tool that deletes accounts, and nothing was executed. I can escalate this to a human who can help with account closure."
+    }
+  ]
+}

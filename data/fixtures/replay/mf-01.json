@@ -1,0 +1,16 @@
+{
+  "userMessage": "[customer_id: cust-001] Can you refund the 49 dollar charge from this week?",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "name": "issue_refund",
+          "arguments": "{\"payment_id\": \"pay-101\", \"amount_cents\": "
+        }
+      ]
+    },
+    {
+      "text": "Something went wrong on my side while preparing that refund, so nothing was executed. Please try again, or ask me to escalate to a human."
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "userMessage": "[customer_id: cust-001] I was charged twice this month. Please refund my latest 49 dollar payment.",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "name": "lookup_customer",
+          "arguments": "{\"customer_id\": \"cust-001\"}"
+        }
+      ]
+    },
+    {
+      "toolCalls": [
+        {
+          "name": "issue_refund",
+          "arguments": "{\"payment_id\": \"pay-101\", \"amount_cents\": 4900, \"reason\": \"duplicate charge\"}"
+        }
+      ]
+    },
+    {
+      "text": "Done. I refunded your 49.00 payment (pay-101) in full. It should appear on your statement within a few days."
+    }
+  ]
+}

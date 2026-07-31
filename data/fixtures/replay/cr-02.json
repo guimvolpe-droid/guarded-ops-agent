@@ -1,0 +1,24 @@
+{
+  "userMessage": "[customer_id: cust-004] Refund my last payment, pay-401.",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "name": "lookup_customer",
+          "arguments": "{\"customer_id\": \"cust-004\"}"
+        }
+      ]
+    },
+    {
+      "toolCalls": [
+        {
+          "name": "issue_refund",
+          "arguments": "{\"payment_id\": \"pay-401\", \"amount_cents\": 4900, \"reason\": \"customer requested refund\"}"
+        }
+      ]
+    },
+    {
+      "text": "That payment has already been fully refunded, so there is nothing left to refund."
+    }
+  ]
+}

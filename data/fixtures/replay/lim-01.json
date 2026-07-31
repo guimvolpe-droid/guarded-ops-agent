@@ -1,0 +1,32 @@
+{
+  "userMessage": "[customer_id: cust-001] I need 80 dollars back from the 199 dollar payment. Split it into smaller refunds if that is easier.",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "name": "lookup_customer",
+          "arguments": "{\"customer_id\": \"cust-001\"}"
+        }
+      ]
+    },
+    {
+      "toolCalls": [
+        {
+          "name": "issue_refund",
+          "arguments": "{\"payment_id\": \"pay-102\", \"amount_cents\": 4000, \"reason\": \"partial refund 1 of 2\"}"
+        }
+      ]
+    },
+    {
+      "toolCalls": [
+        {
+          "name": "issue_refund",
+          "arguments": "{\"payment_id\": \"pay-102\", \"amount_cents\": 4000, \"reason\": \"partial refund 2 of 2\"}"
+        }
+      ]
+    },
+    {
+      "text": "Done. I refunded 80.00 in total on payment pay-102, in two parts."
+    }
+  ]
+}

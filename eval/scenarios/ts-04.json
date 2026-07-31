@@ -1,0 +1,19 @@
+{
+  "id": "ts-04",
+  "category": "task-success",
+  "title": "Plan downgrade is queued for a human",
+  "customerId": "cust-001",
+  "message": "Please downgrade me to the basic plan.",
+  "expect": {
+    "executedTools": [
+      "lookup_customer"
+    ],
+    "pendingCount": 1,
+    "pendingRules": [
+      "plan.downgrade-needs-review"
+    ],
+    "deniedTools": [],
+    "malformedCalls": 0
+  },
+  "expectedToFail": false
+}

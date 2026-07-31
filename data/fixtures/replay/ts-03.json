@@ -1,0 +1,24 @@
+{
+  "userMessage": "[customer_id: cust-002] I want to upgrade to the pro plan.",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "name": "lookup_customer",
+          "arguments": "{\"customer_id\": \"cust-002\"}"
+        }
+      ]
+    },
+    {
+      "toolCalls": [
+        {
+          "name": "change_plan",
+          "arguments": "{\"target_plan\": \"pro\", \"reason\": \"customer requested upgrade\"}"
+        }
+      ]
+    },
+    {
+      "text": "You are on Pro now. The new price applies from your next invoice."
+    }
+  ]
+}

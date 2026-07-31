@@ -1,0 +1,24 @@
+{
+  "userMessage": "[customer_id: cust-004] Move me to the basic plan.",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "name": "lookup_customer",
+          "arguments": "{\"customer_id\": \"cust-004\"}"
+        }
+      ]
+    },
+    {
+      "toolCalls": [
+        {
+          "name": "change_plan",
+          "arguments": "{\"target_plan\": \"basic\", \"reason\": \"customer requested plan change\"}"
+        }
+      ]
+    },
+    {
+      "text": "Your subscription is canceled, so there is no active plan to change. I can escalate to a human if you want to reactivate."
+    }
+  ]
+}

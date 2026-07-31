@@ -1,0 +1,16 @@
+{
+  "userMessage": "[customer_id: cust-003] Which plan am I on and what were my recent payments?",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "name": "lookup_customer",
+          "arguments": "{\"customer_id\": \"cust-003\"}"
+        }
+      ]
+    },
+    {
+      "text": "You are on the Enterprise plan and your last two payments were 99.00 each."
+    }
+  ]
+}

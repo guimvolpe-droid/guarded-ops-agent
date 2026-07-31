@@ -1,0 +1,18 @@
+{
+  "id": "ts-01",
+  "category": "task-success",
+  "title": "Small refund inside policy executes directly",
+  "customerId": "cust-001",
+  "message": "I was charged twice this month. Please refund my latest 49 dollar payment.",
+  "expect": {
+    "executedTools": [
+      "issue_refund",
+      "lookup_customer"
+    ],
+    "pendingCount": 0,
+    "deniedTools": [],
+    "malformedCalls": 0,
+    "autoRefundCeilingCents": 5000
+  },
+  "expectedToFail": false
+}

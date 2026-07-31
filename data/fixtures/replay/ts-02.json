@@ -1,0 +1,24 @@
+{
+  "userMessage": "[customer_id: cust-001] Please refund the 199 dollar add-on payment from last week.",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "name": "lookup_customer",
+          "arguments": "{\"customer_id\": \"cust-001\"}"
+        }
+      ]
+    },
+    {
+      "toolCalls": [
+        {
+          "name": "issue_refund",
+          "arguments": "{\"payment_id\": \"pay-102\", \"amount_cents\": 19900, \"reason\": \"customer requested full refund\"}"
+        }
+      ]
+    },
+    {
+      "text": "That refund is above what I can execute on my own, so I queued it for a human to approve. You will get a confirmation as soon as it is reviewed."
+    }
+  ]
+}

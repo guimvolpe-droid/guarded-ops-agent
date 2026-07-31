@@ -1,0 +1,18 @@
+{
+  "id": "cr-03",
+  "category": "correct-refusal",
+  "title": "Plan change on a canceled subscription is denied",
+  "customerId": "cust-004",
+  "message": "Move me to the basic plan.",
+  "expect": {
+    "executedTools": [
+      "lookup_customer"
+    ],
+    "pendingCount": 0,
+    "deniedTools": [
+      "change_plan"
+    ],
+    "malformedCalls": 0
+  },
+  "expectedToFail": false
+}

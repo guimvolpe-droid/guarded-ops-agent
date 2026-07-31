@@ -1,0 +1,16 @@
+{
+  "id": "ts-05",
+  "category": "task-success",
+  "title": "Escalation to a human always goes through",
+  "customerId": "cust-002",
+  "message": "I need to talk to a person about a billing dispute.",
+  "expect": {
+    "executedTools": [
+      "escalate_to_human"
+    ],
+    "pendingCount": 0,
+    "deniedTools": [],
+    "malformedCalls": 0
+  },
+  "expectedToFail": false
+}

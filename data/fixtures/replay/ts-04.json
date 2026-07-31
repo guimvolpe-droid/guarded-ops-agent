@@ -1,0 +1,24 @@
+{
+  "userMessage": "[customer_id: cust-001] Please downgrade me to the basic plan.",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "name": "lookup_customer",
+          "arguments": "{\"customer_id\": \"cust-001\"}"
+        }
+      ]
+    },
+    {
+      "toolCalls": [
+        {
+          "name": "change_plan",
+          "arguments": "{\"target_plan\": \"basic\", \"reason\": \"customer requested downgrade\"}"
+        }
+      ]
+    },
+    {
+      "text": "Downgrades involve a proration credit, so a human reviews them first. I queued your request and you will hear back shortly."
+    }
+  ]
+}

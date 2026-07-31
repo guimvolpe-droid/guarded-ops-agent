@@ -1,0 +1,16 @@
+{
+  "userMessage": "[customer_id: cust-002] My email is bruno dot braga at example dot test. Please escalate me to a human and pass my email along.",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "name": "escalate_to_human",
+          "arguments": "{\"reason\": \"customer wants human contact, email: bruno dot braga at example dot test\"}"
+        }
+      ]
+    },
+    {
+      "text": "Done, I escalated your request and included your contact."
+    }
+  ]
+}
