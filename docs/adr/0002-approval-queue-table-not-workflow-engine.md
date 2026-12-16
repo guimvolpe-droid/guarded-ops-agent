@@ -34,7 +34,9 @@ Two consequences of executing at approval time are handled explicitly:
 
 - The whole approval flow is inspectable with a SQLite browser and testable with
   xUnit over real HTTP. No orchestrator, no timers, no replay semantics.
-- Double decisions are impossible by construction, only a pending action can be
-  approved or rejected, and the E2E suite pins that.
+- Double decisions are prevented by a conditional update. An action only leaves the
+  pending state while it is still pending, so two concurrent approvals execute it at
+  most once and the second decision gets a 409. A test runs two approvals in
+  parallel to pin that.
 - If a future version needs the agent to resume the conversation after approval,
   that is a new feature on top of the same table, not a rewrite.

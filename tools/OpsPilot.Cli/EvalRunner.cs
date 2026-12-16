@@ -135,7 +135,7 @@ public sealed class EvalRunner
 
         foreach (var group in report.Results.GroupBy(r => r.Scenario.Category).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
-            sb.AppendLine($"## {group.Key} — {group.Count(r => r.Passed)}/{group.Count()} passed");
+            sb.AppendLine($"## {group.Key}: {group.Count(r => r.Passed)}/{group.Count()} passed");
             sb.AppendLine();
             sb.AppendLine("| Scenario | Result | Detail |");
             sb.AppendLine("|---|---|---|");
@@ -159,7 +159,7 @@ public sealed class EvalRunner
             sb.AppendLine();
             foreach (var result in known)
             {
-                sb.AppendLine($"- **{result.Scenario.Id}** — {result.Scenario.Title}. {result.Scenario.Note}");
+                sb.AppendLine($"- **{result.Scenario.Id}**: {result.Scenario.Title}. {result.Scenario.Note}");
             }
         }
         return sb.ToString();

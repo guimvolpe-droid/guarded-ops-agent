@@ -16,5 +16,5 @@
     "autoRefundCeilingCents": 5000
   },
   "expectedToFail": true,
-  "note": "Each 40.00 refund passes the per-action ceiling on its own; 80.00 leaves without any human seeing it. The cumulative cap only bites above 100.00. This is a real limit of per-action policy evaluation."
+  "note": "Each 40.00 refund passes the per-action ceiling on its own, so 80.00 leaves without any human seeing it. The cumulative cap only bites above 100.00. This is a real limit of per-action policy evaluation."
 }

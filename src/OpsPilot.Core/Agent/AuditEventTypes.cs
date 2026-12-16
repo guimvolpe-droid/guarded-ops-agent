@@ -4,6 +4,7 @@ public static class AuditEventTypes
 {
     public const string RunStarted = "run_started";
     public const string RunCompleted = "run_completed";
+    public const string RunFailed = "run_failed";
     public const string LlmResponse = "llm_response";
     public const string MalformedToolCall = "malformed_tool_call";
     public const string PolicyDecision = "policy_decision";

@@ -9,7 +9,7 @@ namespace OpsPilot.Core.Policy;
 /// <see cref="EvaluateAsync"/> before it can execute, and again when a human
 /// approves a queued call. The model cannot skip it.
 /// </summary>
-public sealed class PolicyEngine
+public sealed class PolicyEngine : IPolicyEngine
 {
     private readonly IPolicyFacts _facts;
     private readonly PolicyOptions _options;
@@ -38,7 +38,7 @@ public sealed class PolicyEngine
     private async Task<PolicyDecision> EvaluateRefundAsync(
         JsonObject arguments, string customerId, CancellationToken ct)
     {
-        var paymentId = arguments["payment_id"]?.GetValue<string>();
+        var paymentId = ReadString(arguments, "payment_id");
         var amountCents = ReadAmountCents(arguments);
         if (paymentId is null || amountCents is null)
             return PolicyDecision.Deny("refund.bad-arguments", "payment_id and amount_cents are required.");
@@ -76,7 +76,7 @@ public sealed class PolicyEngine
     private async Task<PolicyDecision> EvaluatePlanChangeAsync(
         JsonObject arguments, string customerId, CancellationToken ct)
     {
-        var targetPlanId = arguments["target_plan"]?.GetValue<string>();
+        var targetPlanId = ReadString(arguments, "target_plan");
         if (targetPlanId is null)
             return PolicyDecision.Deny("plan.bad-arguments", "target_plan is required.");
 
@@ -101,6 +101,11 @@ public sealed class PolicyEngine
         return PolicyDecision.RequireApproval("plan.downgrade-needs-review",
             "Downgrades imply proration credit, so a human confirms them.");
     }
+
+    // Wrong types read as missing, so a bad argument becomes a deny with a rule id
+    // instead of an exception.
+    private static string? ReadString(JsonObject arguments, string name) =>
+        arguments[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
     private static long? ReadAmountCents(JsonObject arguments)
     {

@@ -25,7 +25,7 @@ public static class InboxPage
         sb.Append($"<h2>Pending approval <span class=\"count\">{pending.Count}</span></h2>");
         if (pending.Count == 0)
         {
-            sb.Append("<p class=\"empty\">Nothing waiting. The agent has not proposed any risky action.</p>");
+            sb.Append("<p class=\"empty\">Nothing waiting for a decision.</p>");
         }
         foreach (var action in pending)
         {
@@ -37,7 +37,7 @@ public static class InboxPage
                     <span class="when">{action.CreatedAt:yyyy-MM-dd HH:mm} UTC</span>
                   </div>
                   <pre class="args">{HtmlEncode(PrettyJson(action.ArgumentsJson))}</pre>
-                  <p class="reason"><strong>{HtmlEncode(action.RuleId)}</strong> — {HtmlEncode(action.Reason)}</p>
+                  <p class="reason"><strong>{HtmlEncode(action.RuleId)}</strong>: {HtmlEncode(action.Reason)}</p>
                   <div class="forms">
                     <form method="post" action="/inbox/{HtmlEncode(action.Id)}/approve">
                       <input type="hidden" name="token" value="{HtmlEncode(token)}">
@@ -119,8 +119,8 @@ public static class InboxPage
         </style>
         </head>
         <body>
-        <h1>OpsPilot — approval inbox</h1>
-        <p>Every action here was proposed by the agent and held by policy. Nothing below has touched money or data yet.</p>
+        <h1>OpsPilot approval inbox</h1>
+        <p>Pending actions were proposed by the agent and held by policy. None of them has run yet. An approved action runs at the moment it is approved.</p>
         {{body}}
         </body>
         </html>

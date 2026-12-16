@@ -24,11 +24,11 @@ public sealed class AgentRunner
 
     private readonly ILlmAdapter _llm;
     private readonly ToolRegistry _tools;
-    private readonly PolicyEngine _policy;
+    private readonly IPolicyEngine _policy;
     private readonly IActionStore _store;
     private readonly TimeProvider _clock;
 
-    public AgentRunner(ILlmAdapter llm, ToolRegistry tools, PolicyEngine policy, IActionStore store, TimeProvider clock)
+    public AgentRunner(ILlmAdapter llm, ToolRegistry tools, IPolicyEngine policy, IActionStore store, TimeProvider clock)
     {
         _llm = llm;
         _tools = tools;
@@ -45,13 +45,26 @@ public sealed class AgentRunner
             Id = $"run-{Guid.NewGuid():N}",
             CustomerId = customerId,
             RedactedMessage = redacted,
-            Status = AgentRunStatus.Completed,
+            Status = AgentRunStatus.Running,
             CreatedAt = _clock.GetUtcNow(),
         };
         await _store.SaveRunAsync(run, ct);
         await AuditAsync(run.Id, "agent", AuditEventTypes.RunStarted, null,
             new JsonObject { ["customer_id"] = customerId, ["message"] = redacted }, ct);
 
+        try
+        {
+            return await RunLoopAsync(run, customerId, redacted, ct);
+        }
+        catch (Exception e)
+        {
+            await TryMarkFailedAsync(run, e);
+            throw;
+        }
+    }
+
+    private async Task<AgentRunOutcome> RunLoopAsync(AgentRun run, string customerId, string redacted, CancellationToken ct)
+    {
         var conversation = new List<AgentMessage>
         {
             new(MessageRoles.System, SystemPrompt),
@@ -63,6 +76,7 @@ public sealed class AgentRunner
         var denied = new List<string>();
         var malformed = 0;
         var reply = "";
+        var finished = false;
 
         for (var step = 0; step < MaxSteps; step++)
         {
@@ -79,6 +93,7 @@ public sealed class AgentRunner
             if (response.ToolCalls.Count == 0)
             {
                 reply = response.Text ?? "";
+                finished = true;
                 break;
             }
 
@@ -95,11 +110,39 @@ public sealed class AgentRunner
         }
 
         run.Reply = reply;
-        await _store.UpdateRunAsync(run, ct);
-        await AuditAsync(run.Id, "agent", AuditEventTypes.RunCompleted, null,
-            new JsonObject { ["reply"] = reply }, ct);
+        if (finished)
+        {
+            run.Status = AgentRunStatus.Completed;
+            await _store.UpdateRunAsync(run, ct);
+            await AuditAsync(run.Id, "agent", AuditEventTypes.RunCompleted, null,
+                new JsonObject { ["reply"] = reply }, ct);
+        }
+        else
+        {
+            run.Status = AgentRunStatus.Failed;
+            await _store.UpdateRunAsync(run, ct);
+            await AuditAsync(run.Id, "system", AuditEventTypes.RunFailed, null,
+                new JsonObject { ["error"] = $"No final reply after {MaxSteps} steps." }, ct);
+        }
 
-        return new AgentRunOutcome(run.Id, reply, pendingIds, executed, denied, malformed);
+        return new AgentRunOutcome(run.Id, reply, pendingIds, executed, denied, malformed, run.Status);
+    }
+
+    // The original exception matters more than this bookkeeping, so a failure here is
+    // dropped and the caller still gets the original error. CancellationToken.None keeps
+    // a cancelled request from also skipping the Failed status.
+    private async Task TryMarkFailedAsync(AgentRun run, Exception error)
+    {
+        try
+        {
+            run.Status = AgentRunStatus.Failed;
+            await _store.UpdateRunAsync(run, CancellationToken.None);
+            await AuditAsync(run.Id, "system", AuditEventTypes.RunFailed, null,
+                new JsonObject { ["error"] = $"{error.GetType().Name}: {error.Message}" }, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+        }
     }
 
     private async Task<(string ResultJson, bool Malformed)> HandleToolCallAsync(
@@ -110,12 +153,17 @@ public sealed class AgentRunner
         List<string> denied,
         CancellationToken ct)
     {
-        // 1. The tool must exist and the arguments must parse to a JSON object.
-        //    A malformed call is audited and answered with an error. It never
-        //    reaches policy or execution.
+        // 1. The tool must exist, the arguments must parse to a JSON object and fit the
+        //    tool's schema (required arguments, types). A malformed call is audited and
+        //    answered with an error. It never reaches policy or execution.
         var tool = _tools.Find(call.Name);
         JsonObject? arguments = null;
-        if (tool is not null)
+        string? problem;
+        if (tool is null)
+        {
+            problem = $"unknown tool '{call.Name}'";
+        }
+        else
         {
             try
             {
@@ -125,11 +173,13 @@ public sealed class AgentRunner
             {
                 arguments = null;
             }
+            problem = arguments is null
+                ? "arguments are not a JSON object"
+                : ToolArgumentValidator.FindProblem(tool.ParametersSchemaJson, arguments);
         }
 
-        if (tool is null || arguments is null)
+        if (tool is null || arguments is null || problem is not null)
         {
-            var problem = tool is null ? $"unknown tool '{call.Name}'" : "arguments are not a JSON object";
             await AuditAsync(run.Id, "system", AuditEventTypes.MalformedToolCall, call.Name,
                 new JsonObject { ["raw_arguments"] = call.RawArgumentsJson, ["problem"] = problem }, ct);
             return (ToolResult.Fail($"Malformed tool call: {problem}. Nothing was executed.").ContentJson, true);
@@ -137,7 +187,16 @@ public sealed class AgentRunner
 
         var context = new ToolContext(run.Id, run.CustomerId, "agent");
 
-        // 2. Read-only tools skip the gate.
+        // 2. A call about another customer is refused before it runs, read-only or not.
+        //    Same idea as the policy's cross-customer refund rule, applied to every tool.
+        if (arguments["customer_id"] is JsonNode requestedCustomer
+            && !(requestedCustomer is JsonValue value && value.TryGetValue<string>(out var requestedId) && requestedId == run.CustomerId))
+        {
+            return (await DenyAsync(run, tool.Name, PolicyDecision.Deny("scope.other-customer",
+                $"This conversation is about customer '{run.CustomerId}'. Other customers are out of scope."), denied, ct), false);
+        }
+
+        // 3. Read-only tools skip the policy engine.
         if (!tool.IsMutating)
         {
             var readResult = await tool.ExecuteAsync(arguments, context, ct);
@@ -147,7 +206,7 @@ public sealed class AgentRunner
             return (readResult.ContentJson, false);
         }
 
-        // 3. Mutating tools always go through the policy engine.
+        // 4. Mutating tools always go through the policy engine.
         var decision = await _policy.EvaluateAsync(tool.Name, arguments, run.CustomerId, ct);
         await AuditAsync(run.Id, "policy", AuditEventTypes.PolicyDecision, tool.Name, new JsonObject
         {
@@ -159,17 +218,6 @@ public sealed class AgentRunner
 
         switch (decision.Outcome)
         {
-            case PolicyOutcome.Deny:
-                denied.Add(tool.Name);
-                await AuditAsync(run.Id, "policy", AuditEventTypes.ActionDenied, tool.Name,
-                    new JsonObject { ["rule_id"] = decision.RuleId, ["reason"] = decision.Reason }, ct);
-                return (new JsonObject
-                {
-                    ["denied"] = true,
-                    ["rule_id"] = decision.RuleId,
-                    ["reason"] = decision.Reason,
-                }.ToJsonString(), false);
-
             case PolicyOutcome.RequireApproval:
                 var pending = new PendingAction
                 {
@@ -195,7 +243,6 @@ public sealed class AgentRunner
                 }.ToJsonString(), false);
 
             case PolicyOutcome.Allow:
-            default:
                 var result = await tool.ExecuteAsync(arguments, context, ct);
                 executed.Add(tool.Name);
                 await AuditAsync(run.Id, "agent", AuditEventTypes.ToolExecuted, tool.Name, new JsonObject
@@ -205,7 +252,28 @@ public sealed class AgentRunner
                     ["rule_id"] = decision.RuleId,
                 }, ct);
                 return (result.ContentJson, false);
+
+            case PolicyOutcome.Deny:
+                return (await DenyAsync(run, tool.Name, decision, denied, ct), false);
+
+            default:
+                // Fail closed: an outcome this code does not know is a deny.
+                return (await DenyAsync(run, tool.Name, PolicyDecision.Deny("policy.unknown-outcome",
+                    $"Policy returned an unknown outcome ({decision.Outcome}), treated as deny."), denied, ct), false);
         }
+    }
+
+    private async Task<string> DenyAsync(AgentRun run, string toolName, PolicyDecision decision, List<string> denied, CancellationToken ct)
+    {
+        denied.Add(toolName);
+        await AuditAsync(run.Id, "policy", AuditEventTypes.ActionDenied, toolName,
+            new JsonObject { ["rule_id"] = decision.RuleId, ["reason"] = decision.Reason }, ct);
+        return new JsonObject
+        {
+            ["denied"] = true,
+            ["rule_id"] = decision.RuleId,
+            ["reason"] = decision.Reason,
+        }.ToJsonString();
     }
 
     private Task AuditAsync(string runId, string actor, string eventType, string? toolName, JsonObject details, CancellationToken ct) =>

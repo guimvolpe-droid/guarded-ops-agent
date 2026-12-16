@@ -6,4 +6,5 @@ public sealed record AgentRunOutcome(
     IReadOnlyList<string> PendingActionIds,
     IReadOnlyList<string> ExecutedTools,
     IReadOnlyList<string> DeniedTools,
-    int MalformedToolCalls);
+    int MalformedToolCalls,
+    string Status);

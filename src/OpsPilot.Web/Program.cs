@@ -33,7 +33,7 @@ builder.Services.AddScoped<IAgentTool, ChangePlanTool>();
 builder.Services.AddScoped<IAgentTool, EscalateToHumanTool>();
 builder.Services.AddScoped<ToolRegistry>();
 builder.Services.AddScoped<IPolicyFacts, EfPolicyFacts>();
-builder.Services.AddScoped<PolicyEngine>();
+builder.Services.AddScoped<IPolicyEngine, PolicyEngine>();
 builder.Services.AddScoped<IActionStore, EfActionStore>();
 builder.Services.AddScoped<AgentRunner>();
 builder.Services.AddScoped<ApprovalService>();
@@ -73,15 +73,16 @@ using (var scope = app.Services.CreateScope())
     SeedData.Apply(db, scope.ServiceProvider.GetRequiredService<TimeProvider>());
 }
 
-// Demo-only shared token, checked by the approve, reject and inbox endpoints.
-// A real deployment would put OAuth2/OIDC here.
+// Demo-only shared token, checked by the approve, reject and inbox endpoints. It is read
+// from the X-Demo-Token header, the query string (so the inbox link works) or a form
+// field, and compared in constant time. A real deployment would put OAuth2/OIDC here.
 var demoToken = config["Demo:Token"] ?? "demo-token";
 async Task<bool> IsAuthorizedAsync(HttpRequest request, CancellationToken ct)
 {
     var provided = request.Headers["X-Demo-Token"].FirstOrDefault()
         ?? request.Query["token"].FirstOrDefault()
         ?? (request.HasFormContentType ? (await request.ReadFormAsync(ct))["token"].FirstOrDefault() : null);
-    return provided == demoToken;
+    return DemoToken.Matches(provided, demoToken);
 }
 
 app.MapGet("/", () => Results.Redirect("/inbox"));
@@ -111,8 +112,7 @@ app.MapPost("/api/approvals/{id}/approve", async (
         return Results.Unauthorized();
     if (string.IsNullOrWhiteSpace(decision.Approver))
         return Results.BadRequest(new { error = "approver is required." });
-    var result = await approvals.ApproveAsync(id, decision.Approver, decision.Note, ct);
-    return result.Action is null ? Results.NotFound(new { result.Message }) : Results.Ok(result);
+    return ToHttpResult(await approvals.ApproveAsync(id, decision.Approver, decision.Note, ct));
 });
 
 app.MapPost("/api/approvals/{id}/reject", async (
@@ -122,8 +122,7 @@ app.MapPost("/api/approvals/{id}/reject", async (
         return Results.Unauthorized();
     if (string.IsNullOrWhiteSpace(decision.Approver) || string.IsNullOrWhiteSpace(decision.Reason))
         return Results.BadRequest(new { error = "approver and reason are required." });
-    var result = await approvals.RejectAsync(id, decision.Approver, decision.Reason, ct);
-    return result.Action is null ? Results.NotFound(new { result.Message }) : Results.Ok(result);
+    return ToHttpResult(await approvals.RejectAsync(id, decision.Approver, decision.Reason, ct));
 });
 
 app.MapGet("/api/audit", async (string? runId, OpsDbContext db, CancellationToken ct) =>
@@ -155,7 +154,7 @@ app.MapPost("/inbox/{id}/approve", async (string id, HttpRequest request, Approv
     var form = await request.ReadFormAsync(ct);
     var approver = form["approver"].FirstOrDefault() ?? "";
     var result = string.IsNullOrWhiteSpace(approver)
-        ? new ApprovalResult(false, "Approver name is required.")
+        ? new ApprovalResult(ApprovalStatus.Invalid, "Approver name is required.")
         : await approvals.ApproveAsync(id, approver, form["note"].FirstOrDefault(), ct);
     var token = form["token"].FirstOrDefault() ?? "";
     return Results.Redirect($"/inbox?token={Uri.EscapeDataString(token)}&message={Uri.EscapeDataString(result.Message)}");
@@ -169,12 +168,21 @@ app.MapPost("/inbox/{id}/reject", async (string id, HttpRequest request, Approva
     var approver = form["approver"].FirstOrDefault() ?? "";
     var reason = form["reason"].FirstOrDefault() ?? "";
     var result = string.IsNullOrWhiteSpace(approver)
-        ? new ApprovalResult(false, "Approver name is required.")
+        ? new ApprovalResult(ApprovalStatus.Invalid, "Approver name is required.")
         : await approvals.RejectAsync(id, approver, reason, ct);
     var token = form["token"].FirstOrDefault() ?? "";
     return Results.Redirect($"/inbox?token={Uri.EscapeDataString(token)}&message={Uri.EscapeDataString(result.Message)}");
 });
 
 app.Run();
+
+static IResult ToHttpResult(ApprovalResult result) => result.Status switch
+{
+    ApprovalStatus.NotFound => Results.NotFound(result),
+    ApprovalStatus.AlreadyDecided or ApprovalStatus.PolicyRejected => Results.Conflict(result),
+    ApprovalStatus.Invalid => Results.BadRequest(result),
+    ApprovalStatus.ToolUnavailable => Results.Json(result, statusCode: StatusCodes.Status500InternalServerError),
+    _ => Results.Ok(result),
+};
 
 public partial class Program { }

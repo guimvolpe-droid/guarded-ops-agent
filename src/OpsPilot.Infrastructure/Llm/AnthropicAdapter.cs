@@ -16,7 +16,7 @@ public sealed class AnthropicAdapter : ILlmAdapter, IDisposable
 {
     private const int MaxOutputTokens = 2048;
 
-    public const string DefaultModel = "claude-opus-5";
+    public const string DefaultModel = "claude-opus-5-5";
 
     private readonly AnthropicClient _client;
     private readonly string _model;

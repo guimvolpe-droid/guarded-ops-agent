@@ -5,7 +5,10 @@ using OpsPilot.Infrastructure.Persistence;
 
 namespace OpsPilot.Infrastructure.Tools;
 
-/// <summary>Read-only. Gives the model the facts it needs before proposing an action.</summary>
+/// <summary>
+/// Read-only. Gives the model the facts it needs before proposing an action. It reads the
+/// customer of the conversation from the tool context and refuses any other customer_id.
+/// </summary>
 public sealed class LookupCustomerTool : IAgentTool
 {
     private const int RecentPaymentCount = 5;
@@ -16,19 +19,21 @@ public sealed class LookupCustomerTool : IAgentTool
 
     public string Name => ToolNames.LookupCustomer;
     public string Description =>
-        "Look up a customer: subscription, plan and recent payments. Read-only. " +
+        "Look up the customer of this conversation: subscription, plan and recent payments. " +
+        "Read-only. customer_id must be the conversation's customer. " +
         "Call this before proposing any refund or plan change.";
     public bool IsMutating => false;
 
     public string ParametersSchemaJson => """
-        {"type":"object","properties":{"customer_id":{"type":"string","description":"The customer id, e.g. cust-001"}},"required":["customer_id"],"additionalProperties":false}
+        {"type":"object","properties":{"customer_id":{"type":"string","description":"The id of the customer in this conversation, e.g. cust-001"}},"required":["customer_id"],"additionalProperties":false}
         """;
 
     public async Task<ToolResult> ExecuteAsync(JsonObject arguments, ToolContext context, CancellationToken ct = default)
     {
-        var customerId = arguments["customer_id"]?.GetValue<string>();
-        if (customerId is null)
-            return ToolResult.Fail("customer_id is required.");
+        var requested = arguments["customer_id"] is JsonValue value && value.TryGetValue<string>(out var id) ? id : null;
+        if (requested != context.CustomerId)
+            return ToolResult.Fail($"Lookup is limited to the customer of this conversation ('{context.CustomerId}').");
+        var customerId = context.CustomerId;
 
         var customer = await _db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId, ct);
         if (customer is null)

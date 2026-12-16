@@ -89,6 +89,16 @@ public class PolicyEngineTests
     }
 
     [Fact]
+    public async Task Refund_with_a_wrongly_typed_argument_is_denied_not_thrown()
+    {
+        await using var world = await TestWorld.CreateAsync();
+        var arguments = new JsonObject { ["payment_id"] = 101, ["amount_cents"] = 4900 };
+        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, arguments, "cust-001");
+        Assert.Equal(PolicyOutcome.Deny, decision.Outcome);
+        Assert.Equal("refund.bad-arguments", decision.RuleId);
+    }
+
+    [Fact]
     public async Task Refund_that_crosses_the_customer_cap_requires_approval()
     {
         await using var world = await TestWorld.CreateAsync();

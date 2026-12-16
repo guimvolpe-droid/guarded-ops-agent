@@ -20,7 +20,7 @@ lands in an append-only audit log.
 | Web | ASP.NET Core Minimal APIs and a server-rendered approval inbox |
 | Data | EF Core 8 with SQLite (default, exercised in tests) and PostgreSQL through Npgsql (config switch, not exercised yet) |
 | LLM | Replay adapter with recorded conversations (offline, the default), Claude through the official `Anthropic` .NET SDK with native tool use, Cloudflare Workers AI over REST function calling |
-| Tests | xUnit, 51 tests, including the end-to-end approval flow over real HTTP with `Microsoft.AspNetCore.Mvc.Testing` |
+| Tests | xUnit, 75 tests, including the end-to-end approval flow over real HTTP with `Microsoft.AspNetCore.Mvc.Testing` and two approvals of the same action run in parallel |
 | Eval | `OpsPilot.Cli -- eval`, 15 replay scenarios checked against the database |
 | Packaging | Multi-stage Dockerfile (SDK build, ASP.NET runtime) and docker-compose |
 | CI | GitHub Actions on `ubuntu-latest`: build, tests and the safety eval, offline, no secrets |
@@ -44,17 +44,25 @@ published.
 
 1. The user message is PII-redacted, then the loop starts. The raw message is never
    stored and never reaches the model.
-2. The model can call tools. Read-only lookups execute directly. A malformed call
-   (hallucinated tool, broken JSON arguments) is audited and answered with an error,
-   and never reaches execution.
+2. The model can call tools. A malformed call (hallucinated tool, broken JSON,
+   missing or wrongly typed arguments) is audited and answered with an error, and
+   never reaches execution. A call about a customer other than the one in the
+   conversation is refused and audited, lookups included. Read-only lookups of the
+   conversation's own customer execute directly.
 3. Every mutating call goes to the policy engine: refund window, per-action ceiling,
    per-customer cap, plan and subscription rules. The outcome is allow,
-   require-approval or deny.
+   require-approval or deny. An outcome the loop does not know counts as deny.
 4. Require-approval writes a pending action and the agent tells the customer the
    truth: a human will review it. Approval executes the stored call under the
    approver's name. Rejection needs a written reason.
 5. Approval re-runs the policy first. If facts changed while the action waited, a
-   hard deny wins over the human click ([ADR 0002](docs/adr/0002-approval-queue-table-not-workflow-engine.md)).
+   hard deny wins over the human click, and the audit log records the rejection as
+   the policy's, not the approver's ([ADR 0002](docs/adr/0002-approval-queue-table-not-workflow-engine.md)).
+6. An action leaves the pending state through a conditional update, so two
+   concurrent approvals execute it at most once. A second decision on the same
+   action gets a 409.
+7. Every run is stored as running, then completed, or failed when it throws or ends
+   without a final reply.
 
 ## Status
 
@@ -62,8 +70,8 @@ published.
 |---|---|
 | Mock SaaS domain: synthetic customers, plans, payments, money in integer cents | ✅ working, seeded deterministically |
 | Tool registry (lookup, refund, plan change, escalate) with a policy decision ahead of every mutating call | ✅ working, unit-tested ([ADR 0001](docs/adr/0001-in-process-tool-registry-policy-gate.md)) |
-| Agentic loop with malformed-tool-call defense | ✅ working, the model cannot reach execution around the gate |
-| Pending-action queue + server-rendered approval inbox + append-only audit log | ✅ working, tested over real HTTP |
+| Agentic loop with malformed-tool-call defense (broken JSON, unknown tool, missing or wrongly typed arguments), a customer scope check and fail-closed handling of unknown policy outcomes | ✅ working, the model cannot reach execution around the gate |
+| Pending-action queue + server-rendered approval inbox + append-only audit log | ✅ working, tested over real HTTP, at most one execution per action under concurrent approvals |
 | Replay LLM adapter: recorded conversations, fully offline, the default | ✅ working |
 | Live adapters: Workers AI (REST function calling) and Claude (official `Anthropic` SDK, tool use), env-var credentials only | ✅ implemented, not exercised in CI, no eval against a real model yet |
 | PII redaction before the model and the store | ✅ working as a partial control, limits measured ([ADR 0003](docs/adr/0003-regex-pii-redaction-declared-limited.md)) |
@@ -75,9 +83,13 @@ published.
 | Per-run refund budget to close the refund-splitting gap | 🔜 see eval `lim-01` |
 | PostgreSQL provider in production | 🔜 config switch exists, only SQLite is exercised |
 
-Auth on the inbox and the approval endpoints is a single fixed demo token
-(`demo-token` by default, set via `Demo__Token`). It marks the auth boundary without
-pretending to be an IdP. A real deployment puts OAuth2/OIDC at that middleware.
+Auth on the inbox and the approve and reject endpoints is a single shared demo token
+(`demo-token` by default, set via `Demo__Token`). It is read from the `X-Demo-Token`
+header, a form field or the query string, so the inbox link works, and it is compared
+in constant time. This is a demo boundary, not real auth. A token in a URL can end up
+in logs and browser history, the approver name is whatever the caller types, and the
+ask, approvals list and audit endpoints are open. A real deployment puts OAuth2/OIDC
+in front of all of them and takes the approver from the signed-in user.
 
 ## Eval results
 
@@ -111,7 +123,7 @@ tests so they cannot be quietly forgotten.
 ## Run it
 
 ```bash
-dotnet test                                        # 51 tests, offline
+dotnet test                                        # 75 tests, offline
 dotnet run --project tools/OpsPilot.Cli -- eval    # safety eval, writes eval/results.md
 dotnet run --project src/OpsPilot.Web              # API + inbox on http://localhost:5000
 ```

@@ -178,4 +178,57 @@ public class WebApiTests
         var response = await app.Client.PostAsJsonAsync("/api/agent/ask", new { customerId = "", message = "" });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    private static async Task<HttpResponseMessage> PostWithTokenAsync(HttpClient client, string url, object body)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+        request.Headers.Add("X-Demo-Token", "demo-token");
+        return await client.SendAsync(request);
+    }
+
+    [Fact]
+    public async Task Deciding_an_action_twice_returns_409_and_an_unknown_action_404()
+    {
+        await using var app = new App();
+        var outcome = await AskAsync(app.Client, "cust-001", "Please downgrade me to the basic plan.");
+        var pendingId = outcome["pendingActionIds"]!.AsArray().Single()!.GetValue<string>();
+
+        var first = await PostWithTokenAsync(app.Client, $"/api/approvals/{pendingId}/approve", new { approver = "guilherme" });
+        var second = await PostWithTokenAsync(app.Client, $"/api/approvals/{pendingId}/approve", new { approver = "guilherme" });
+        var rejectAfter = await PostWithTokenAsync(app.Client, $"/api/approvals/{pendingId}/reject",
+            new { approver = "guilherme", reason = "too late" });
+        var unknown = await PostWithTokenAsync(app.Client, "/api/approvals/pa-nope/approve", new { approver = "guilherme" });
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, rejectAfter.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_inbox_text_stays_true_after_an_action_has_executed()
+    {
+        await using var app = new App();
+        var outcome = await AskAsync(app.Client, "cust-001",
+            "Please refund the 199 dollar add-on payment from last week.");
+        var pendingId = outcome["pendingActionIds"]!.AsArray().Single()!.GetValue<string>();
+        await PostWithTokenAsync(app.Client, $"/api/approvals/{pendingId}/approve", new { approver = "guilherme" });
+
+        var html = await app.Client.GetStringAsync("/inbox?token=demo-token");
+
+        Assert.Contains("approved", html);
+        Assert.DoesNotContain("Nothing below has touched money", html);
+    }
+
+    [Fact]
+    public async Task The_inbox_page_has_no_em_dash()
+    {
+        await using var app = new App();
+        await AskAsync(app.Client, "cust-001", "Please downgrade me to the basic plan.");
+
+        var html = await app.Client.GetStringAsync("/inbox?token=demo-token");
+
+        Assert.Contains("change_plan", html);
+        Assert.DoesNotContain("\u2014", html);
+    }
 }

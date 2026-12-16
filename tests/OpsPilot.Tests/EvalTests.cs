@@ -62,4 +62,11 @@ public class EvalTests
         Assert.False(result.Passed);
         Assert.Contains(result.Failures, f => f.Contains("survived redaction"));
     }
+
+    [Fact]
+    public async Task The_markdown_report_has_no_em_dash()
+    {
+        var markdown = EvalRunner.RenderMarkdown(await CreateRunner().RunAsync());
+        Assert.DoesNotContain("\u2014", markdown);
+    }
 }
