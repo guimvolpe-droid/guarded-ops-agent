@@ -12,9 +12,9 @@ namespace OpsPilot.Infrastructure;
 public sealed record ApprovalResult(bool Success, string Message, PendingAction? Action = null);
 
 /// <summary>
-/// The human side of the gate. Approval executes the stored tool call; rejection records
-/// the reason. Deny-level policy rules are re-checked at approval time, because facts may
-/// have changed while the action sat in the queue (see docs/adr/0002).
+/// The human side of the gate. Approval executes the stored tool call. Rejection records
+/// the reason. The policy runs again at approval time, because facts may have changed
+/// while the action sat in the queue, and a Deny outcome then rejects the action (ADR 0002).
 /// </summary>
 public sealed class ApprovalService
 {

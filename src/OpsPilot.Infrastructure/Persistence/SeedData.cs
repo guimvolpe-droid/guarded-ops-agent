@@ -3,8 +3,8 @@ using OpsPilot.Core.Model;
 namespace OpsPilot.Infrastructure.Persistence;
 
 /// <summary>
-/// Deterministic synthetic SaaS. Payment ages are relative to "now" so the refund
-/// window rules behave the same on any day the demo runs. No real customer data anywhere.
+/// Synthetic seed data, no real customers. Payment dates are relative to "now", so the
+/// refund window rules behave the same on any day the demo runs.
 /// </summary>
 public static class SeedData
 {
@@ -42,7 +42,7 @@ public static class SeedData
             // cust-003: two recent payments that together can cross the customer cap.
             new Payment { Id = "pay-301", CustomerId = "cust-003", AmountCents = 9900, RefundedCents = 0, PaidAt = now.AddDays(-7) },
             new Payment { Id = "pay-302", CustomerId = "cust-003", AmountCents = 9900, RefundedCents = 0, PaidAt = now.AddDays(-2) },
-            // cust-004: recent payment, but the subscription is canceled.
+            // cust-004: recent payment, already fully refunded, and the subscription is canceled.
             new Payment { Id = "pay-401", CustomerId = "cust-004", AmountCents = 4900, RefundedCents = 4900, PaidAt = now.AddDays(-4) });
 
         db.SaveChanges();

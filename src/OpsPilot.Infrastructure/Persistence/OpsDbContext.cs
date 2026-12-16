@@ -20,8 +20,9 @@ public sealed class OpsDbContext : DbContext
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        // All timestamps are UTC. Stored as a sortable long so SQLite can order and
-        // compare them; works the same on the PostgreSQL provider.
+        // SQLite has no native DateTimeOffset, so timestamps are stored as a long that
+        // SQLite can order and compare. The order is only correct while every value has
+        // the same offset, which holds because the app writes UTC only.
         configurationBuilder.Properties<DateTimeOffset>()
             .HaveConversion<DateTimeOffsetToBinaryConverter>();
     }

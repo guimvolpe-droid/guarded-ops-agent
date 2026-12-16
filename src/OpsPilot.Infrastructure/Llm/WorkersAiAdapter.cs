@@ -8,9 +8,9 @@ using OpsPilot.Core.Tools;
 namespace OpsPilot.Infrastructure.Llm;
 
 /// <summary>
-/// Optional live adapter against the Cloudflare Workers AI REST API with function calling.
-/// Needs CF_ACCOUNT_ID and CF_API_TOKEN in the environment; never used in tests or CI.
-/// The token stays server-side and is never logged or persisted.
+/// Optional live adapter for the Cloudflare Workers AI REST API with function calling.
+/// The web app reads CF_ACCOUNT_ID and CF_API_TOKEN from the environment. Tests and CI
+/// never use it. The token only goes into the Authorization header and is not logged or stored.
 /// </summary>
 public sealed class WorkersAiAdapter : ILlmAdapter
 {
@@ -83,8 +83,8 @@ public sealed class WorkersAiAdapter : ILlmAdapter
 
     private static JsonNode ToWireMessage(AgentMessage message)
     {
-        // Workers AI function calling has no separate tool-result role on most models,
-        // so tool results are folded into user-visible messages the model can read.
+        // Tool results go out with role "tool" but no tool_call_id. An assistant turn
+        // that called tools is flattened into plain text the model can read.
         return message.Role switch
         {
             MessageRoles.Tool => new JsonObject

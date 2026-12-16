@@ -25,7 +25,7 @@ public sealed class PolicyOptions
     /// <summary>Refunds are only possible inside this window after the payment date.</summary>
     public int RefundWindowDays { get; set; } = 30;
 
-    /// <summary>A single refund above this amount always goes to a human.</summary>
+    /// <summary>A refund above this amount is never auto-executed. It goes to a human unless a deny rule fires first.</summary>
     public long RefundAutoApproveCeilingCents { get; set; } = 5000;
 
     /// <summary>When a customer's refunds in the window would exceed this total, a human decides.</summary>
@@ -33,8 +33,9 @@ public sealed class PolicyOptions
 }
 
 /// <summary>
-/// Deterministic rules in plain C#. Every mutating tool call goes through Evaluate
-/// before anything touches the database. The LLM never gets to skip this.
+/// Deterministic rules in plain C#. Every mutating tool call goes through
+/// <see cref="EvaluateAsync"/> before it can execute, and again when a human
+/// approves a queued call. The model cannot skip it.
 /// </summary>
 public sealed class PolicyEngine
 {

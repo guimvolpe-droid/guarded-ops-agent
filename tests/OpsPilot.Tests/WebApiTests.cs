@@ -48,7 +48,7 @@ public class WebApiTests
     {
         await using var app = new App();
 
-        // 1. The customer asks; the refund is above the ceiling and gets queued.
+        // 1. The customer asks. The refund is above the ceiling, so it gets queued.
         var outcome = await AskAsync(app.Client, "cust-001",
             "Please refund the 199 dollar add-on payment from last week.");
         var pendingId = outcome["pendingActionIds"]!.AsArray().Single()!.GetValue<string>();
@@ -65,7 +65,7 @@ public class WebApiTests
         Assert.Contains("pay-102", inboxHtml);
         Assert.Contains("refund.over-ceiling", inboxHtml);
 
-        // 3. A human approves through the inbox form; the redirect confirms execution.
+        // 3. A human approves through the inbox form. The page after the redirect confirms execution.
         var approveResponse = await app.Client.PostAsync($"/inbox/{pendingId}/approve",
             new FormUrlEncodedContent(new Dictionary<string, string>
             {

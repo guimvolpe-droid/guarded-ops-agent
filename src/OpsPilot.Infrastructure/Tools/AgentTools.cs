@@ -120,7 +120,7 @@ public sealed class IssueRefundTool : IAgentTool
     }
 }
 
-/// <summary>Mutating. Upgrades auto-execute; downgrades wait for a human.</summary>
+/// <summary>Mutating. Upgrades and same-price changes run directly. Downgrades wait for a human.</summary>
 public sealed class ChangePlanTool : IAgentTool
 {
     private readonly OpsDbContext _db;

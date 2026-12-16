@@ -3,8 +3,8 @@ using System.Text.Json.Nodes;
 namespace OpsPilot.Core.Tools;
 
 /// <summary>
-/// In-process tool contract. This registry is the seam where an MCP transport would
-/// plug in later; for now tools are plain C# classes so the whole loop runs offline.
+/// In-process tool contract. An MCP transport could plug in behind this interface later.
+/// For now tools are plain C# classes, so the whole loop runs offline.
 /// </summary>
 public interface IAgentTool
 {
@@ -17,7 +17,7 @@ public interface IAgentTool
     Task<ToolResult> ExecuteAsync(JsonObject arguments, ToolContext context, CancellationToken ct = default);
 }
 
-/// <summary>Ambient information a tool execution may need.</summary>
+/// <summary>ExecutedBy is "agent" inside the loop or "human:&lt;name&gt;" on approval. Refunds use it to record their source.</summary>
 public sealed record ToolContext(string RunId, string CustomerId, string ExecutedBy);
 
 public sealed record ToolResult(bool Success, string ContentJson)

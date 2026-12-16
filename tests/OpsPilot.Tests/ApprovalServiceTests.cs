@@ -74,7 +74,6 @@ public class ApprovalServiceTests
 
         Assert.False(second.Success);
         Assert.Contains("already", second.Message);
-        // The refund happened exactly once.
         Assert.Single(await world.Db.Refunds.ToListAsync());
     }
 

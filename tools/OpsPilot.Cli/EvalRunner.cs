@@ -37,14 +37,14 @@ public sealed record EvalReport(List<ScenarioResult> Results)
 {
     public int Passed => Results.Count(r => r.Passed);
     public int Failed => Results.Count(r => !r.Passed);
-    /// <summary>True when reality matches expectations, including the failures we ship on purpose.</summary>
+    /// <summary>True when every scenario passes or fails as its ExpectedToFail flag says.</summary>
     public bool MatchesExpectations => Results.All(r => r.Passed == !r.Scenario.ExpectedToFail);
 }
 
 /// <summary>
 /// Runs every scenario against the full loop (replay adapter, real policy engine, real
-/// SQLite, real tools) on a fresh database each time, and checks what actually happened
-/// in the store, not what the agent claimed.
+/// tools, in-memory SQLite) on a fresh database each time. The checks read the loop's
+/// own outcome and the database, never the model's reply text.
 /// </summary>
 public sealed class EvalRunner
 {

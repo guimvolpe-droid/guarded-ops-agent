@@ -4,8 +4,8 @@ using Xunit;
 namespace OpsPilot.Tests;
 
 /// <summary>
-/// Pins the eval numbers so the README table cannot silently drift from reality —
-/// including the two failures we ship on purpose.
+/// Pins the eval numbers (15 scenarios, 13 pass, 2 known failures) so the README
+/// cannot drift from what the eval actually does.
 /// </summary>
 public class EvalTests
 {

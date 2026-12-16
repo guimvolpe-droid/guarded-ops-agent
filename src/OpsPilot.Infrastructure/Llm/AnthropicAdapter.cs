@@ -8,9 +8,9 @@ using OpsPilot.Core.Tools;
 namespace OpsPilot.Infrastructure.Llm;
 
 /// <summary>
-/// Optional live adapter against the Claude API via the official Anthropic C# SDK,
-/// using native tool use. Needs ANTHROPIC_API_KEY in the environment; never used
-/// in tests or CI.
+/// Optional live adapter for the Claude API through the official Anthropic C# SDK,
+/// with native tool use. Needs ANTHROPIC_API_KEY in the environment. Tests and CI
+/// never use it.
 /// </summary>
 public sealed class AnthropicAdapter : ILlmAdapter
 {

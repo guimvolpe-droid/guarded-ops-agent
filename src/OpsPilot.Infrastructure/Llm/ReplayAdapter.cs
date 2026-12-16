@@ -7,9 +7,10 @@ using OpsPilot.Core.Tools;
 namespace OpsPilot.Infrastructure.Llm;
 
 /// <summary>
-/// The default adapter: replays a recorded conversation script matched by the exact
-/// first user message. Fully deterministic, zero network, which is what lets the loop,
-/// the eval and CI run offline. A missing fixture throws loudly instead of guessing.
+/// The default adapter. It replays a recorded script, keyed by the exact first user
+/// message (the "[customer_id: ...]" prefix plus the redacted text). No network and fully
+/// deterministic, so the loop, the eval and CI run offline. A missing fixture throws
+/// instead of guessing.
 /// </summary>
 public sealed class ReplayAdapter : ILlmAdapter
 {

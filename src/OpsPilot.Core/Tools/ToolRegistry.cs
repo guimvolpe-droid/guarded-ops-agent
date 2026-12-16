@@ -1,6 +1,5 @@
 namespace OpsPilot.Core.Tools;
 
-/// <summary>Names of the tools this agent ships with.</summary>
 public static class ToolNames
 {
     public const string LookupCustomer = "lookup_customer";

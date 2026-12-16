@@ -17,7 +17,7 @@ var provider = config["Database:Provider"] ?? "sqlite";
 var connectionString = config["Database:ConnectionString"] ?? "Data Source=ops.db";
 builder.Services.AddDbContext<OpsDbContext>(options =>
 {
-    // SQLite is the default; the PostgreSQL provider is a config switch, core untouched.
+    // SQLite by default. Database:Provider=postgres switches to PostgreSQL without touching Core.
     if (provider.Equals("postgres", StringComparison.OrdinalIgnoreCase))
         options.UseNpgsql(connectionString);
     else
@@ -69,8 +69,8 @@ using (var scope = app.Services.CreateScope())
     SeedData.Apply(db, scope.ServiceProvider.GetRequiredService<TimeProvider>());
 }
 
-// Demo-only auth boundary, same idea as an ops console behind SSO but honest about
-// what it is. A real deployment puts OAuth2/OIDC at this middleware.
+// Demo-only shared token, checked by the approve, reject and inbox endpoints.
+// A real deployment would put OAuth2/OIDC here.
 var demoToken = config["Demo:Token"] ?? "demo-token";
 bool Authorized(HttpRequest request)
 {

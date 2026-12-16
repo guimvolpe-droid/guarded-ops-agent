@@ -16,7 +16,7 @@ public sealed class FixedTimeProvider : TimeProvider
     public override DateTimeOffset GetUtcNow() => Now;
 }
 
-/// <summary>An ILlmAdapter scripted inline by a test: returns the queued responses in order.</summary>
+/// <summary>An ILlmAdapter scripted inline by a test. Returns the queued responses in order, then a plain text reply.</summary>
 public sealed class ScriptedAdapter : ILlmAdapter
 {
     private readonly Queue<LlmResponse> _responses;

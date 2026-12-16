@@ -2,7 +2,8 @@ namespace OpsPilot.Web;
 
 /// <summary>
 /// Finds the replay fixtures directory: explicit config first, then a walk up from the
-/// app base directory (dev runs, tests and the container all land somewhere different).
+/// app base directory and from the working directory. Dev runs, tests and the container
+/// all start in different places.
 /// </summary>
 public static class FixtureLocator
 {

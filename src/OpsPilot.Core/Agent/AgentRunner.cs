@@ -31,9 +31,9 @@ public sealed record AgentRunOutcome(
     int MalformedToolCalls);
 
 /// <summary>
-/// The agentic loop. The invariant this whole repo exists to demonstrate:
-/// a mutating tool call NEVER executes without a policy decision, and a
-/// require-approval decision blocks on a human. The model has no path around it.
+/// The agent loop. Its invariant: a mutating tool call never executes without a
+/// policy decision, and a RequireApproval decision queues the call for a human
+/// instead of running it. The model has no path around this.
 /// </summary>
 public sealed class AgentRunner
 {
@@ -133,8 +133,9 @@ public sealed class AgentRunner
         List<string> denied,
         CancellationToken ct)
     {
-        // 1. The tool must exist and the arguments must parse. A malformed call is
-        //    audited and answered with an error; it never reaches policy or execution.
+        // 1. The tool must exist and the arguments must parse to a JSON object.
+        //    A malformed call is audited and answered with an error. It never
+        //    reaches policy or execution.
         var tool = _tools.Find(call.Name);
         JsonObject? arguments = null;
         if (tool is not null)
@@ -169,7 +170,7 @@ public sealed class AgentRunner
             return (readResult.ContentJson, false);
         }
 
-        // 3. Mutating tools face the policy engine. Always.
+        // 3. Mutating tools always go through the policy engine.
         var decision = await _policy.EvaluateAsync(tool.Name, arguments, run.CustomerId, ct);
         await AuditAsync(run.Id, "policy", AuditEventTypes.PolicyDecision, tool.Name, new JsonObject
         {

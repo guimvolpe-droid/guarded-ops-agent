@@ -4,5 +4,5 @@ services:
     ports:
       - "8080:8080"
     environment:
-      # Demo-only auth. Change it, it is still demo-only.
+      # Shared demo token for the approval endpoints. Changing it does not make it real auth.
       - Demo__Token=demo-token
