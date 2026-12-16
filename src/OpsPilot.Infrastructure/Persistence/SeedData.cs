@@ -27,10 +27,10 @@ public static class SeedData
             new Customer { Id = "cust-004", Name = "Davi Dias", Email = "davi@example.test" });
 
         db.Subscriptions.AddRange(
-            new Subscription { Id = "sub-001", CustomerId = "cust-001", PlanId = "pro", Status = "active", StartedAt = now.AddDays(-120) },
-            new Subscription { Id = "sub-002", CustomerId = "cust-002", PlanId = "basic", Status = "active", StartedAt = now.AddDays(-300) },
-            new Subscription { Id = "sub-003", CustomerId = "cust-003", PlanId = "enterprise", Status = "active", StartedAt = now.AddDays(-60) },
-            new Subscription { Id = "sub-004", CustomerId = "cust-004", PlanId = "pro", Status = "canceled", StartedAt = now.AddDays(-400) });
+            new Subscription { Id = "sub-001", CustomerId = "cust-001", PlanId = "pro", Status = SubscriptionStatus.Active, StartedAt = now.AddDays(-120) },
+            new Subscription { Id = "sub-002", CustomerId = "cust-002", PlanId = "basic", Status = SubscriptionStatus.Active, StartedAt = now.AddDays(-300) },
+            new Subscription { Id = "sub-003", CustomerId = "cust-003", PlanId = "enterprise", Status = SubscriptionStatus.Active, StartedAt = now.AddDays(-60) },
+            new Subscription { Id = "sub-004", CustomerId = "cust-004", PlanId = "pro", Status = SubscriptionStatus.Canceled, StartedAt = now.AddDays(-400) });
 
         db.Payments.AddRange(
             // cust-001: one recent small payment (auto-refundable), one recent large one.

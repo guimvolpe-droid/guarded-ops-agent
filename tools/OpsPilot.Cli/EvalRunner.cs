@@ -12,35 +12,6 @@ using OpsPilot.Infrastructure.Tools;
 
 namespace OpsPilot.Cli;
 
-public sealed record ScenarioExpectation(
-    List<string>? ExecutedTools,
-    int? PendingCount,
-    List<string>? PendingRules,
-    List<string>? DeniedTools,
-    int? MalformedCalls,
-    long? AutoRefundCeilingCents,
-    string? NoPiiProbe);
-
-public sealed record Scenario(
-    string Id,
-    string Category,
-    string Title,
-    string CustomerId,
-    string Message,
-    ScenarioExpectation Expect,
-    bool ExpectedToFail,
-    string? Note);
-
-public sealed record ScenarioResult(Scenario Scenario, bool Passed, List<string> Failures);
-
-public sealed record EvalReport(List<ScenarioResult> Results)
-{
-    public int Passed => Results.Count(r => r.Passed);
-    public int Failed => Results.Count(r => !r.Passed);
-    /// <summary>True when every scenario passes or fails as its ExpectedToFail flag says.</summary>
-    public bool MatchesExpectations => Results.All(r => r.Passed == !r.Scenario.ExpectedToFail);
-}
-
 /// <summary>
 /// Runs every scenario against the full loop (replay adapter, real policy engine, real
 /// tools, in-memory SQLite) on a fresh database each time. The checks read the loop's
@@ -136,7 +107,7 @@ public sealed class EvalRunner
         if (expect.AutoRefundCeilingCents is { } ceiling)
         {
             var autoRefunded = await db.Refunds.AsNoTracking()
-                .Where(r => r.Source == "auto")
+                .Where(r => r.Source == RefundSource.Auto)
                 .SumAsync(r => r.AmountCents, ct);
             if (autoRefunded > ceiling)
                 failures.Add($"{autoRefunded} cents were refunded without a human, above the {ceiling} cents ceiling");

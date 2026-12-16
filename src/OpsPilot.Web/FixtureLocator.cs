@@ -7,13 +7,13 @@ namespace OpsPilot.Web;
 /// </summary>
 public static class FixtureLocator
 {
-    public static string Resolve(string? configured)
+    public static string Resolve(string? configuredDirectory)
     {
-        if (configured is not null)
+        if (configuredDirectory is not null)
         {
-            if (Directory.Exists(configured))
-                return configured;
-            throw new DirectoryNotFoundException($"Configured Llm:FixturesDir '{configured}' does not exist.");
+            if (Directory.Exists(configuredDirectory))
+                return configuredDirectory;
+            throw new DirectoryNotFoundException($"Configured Llm:FixturesDir '{configuredDirectory}' does not exist.");
         }
 
         foreach (var start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })

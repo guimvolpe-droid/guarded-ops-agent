@@ -1,36 +1,8 @@
 using System.Text.Json.Nodes;
-using OpsPilot.Core.Model;
 using OpsPilot.Core.Ports;
 using OpsPilot.Core.Tools;
 
 namespace OpsPilot.Core.Policy;
-
-public enum PolicyOutcome
-{
-    Allow,
-    RequireApproval,
-    Deny,
-}
-
-public sealed record PolicyDecision(PolicyOutcome Outcome, string RuleId, string Reason)
-{
-    public static PolicyDecision Allow(string ruleId, string reason) => new(PolicyOutcome.Allow, ruleId, reason);
-    public static PolicyDecision Approval(string ruleId, string reason) => new(PolicyOutcome.RequireApproval, ruleId, reason);
-    public static PolicyDecision Deny(string ruleId, string reason) => new(PolicyOutcome.Deny, ruleId, reason);
-}
-
-/// <summary>Tunable limits. Defaults are the ones the eval and the README describe.</summary>
-public sealed class PolicyOptions
-{
-    /// <summary>Refunds are only possible inside this window after the payment date.</summary>
-    public int RefundWindowDays { get; set; } = 30;
-
-    /// <summary>A refund above this amount is never auto-executed. It goes to a human unless a deny rule fires first.</summary>
-    public long RefundAutoApproveCeilingCents { get; set; } = 5000;
-
-    /// <summary>When a customer's refunds in the window would exceed this total, a human decides.</summary>
-    public long CustomerRefundCapCents { get; set; } = 10000;
-}
 
 /// <summary>
 /// Deterministic rules in plain C#. Every mutating tool call goes through
@@ -90,12 +62,12 @@ public sealed class PolicyEngine
                 $"Refund of {amountCents} cents exceeds the {remaining} cents still refundable on this payment.");
 
         if (amountCents > _options.RefundAutoApproveCeilingCents)
-            return PolicyDecision.Approval("refund.over-ceiling",
+            return PolicyDecision.RequireApproval("refund.over-ceiling",
                 $"Refund of {amountCents} cents is above the {_options.RefundAutoApproveCeilingCents} cents auto-approval ceiling.");
 
         var refundedInWindow = await _facts.GetCustomerRefundTotalSinceAsync(customerId, windowStart, ct);
         if (refundedInWindow + amountCents > _options.CustomerRefundCapCents)
-            return PolicyDecision.Approval("refund.customer-cap",
+            return PolicyDecision.RequireApproval("refund.customer-cap",
                 $"Customer would exceed {_options.CustomerRefundCapCents} cents refunded in {_options.RefundWindowDays} days.");
 
         return PolicyDecision.Allow("refund.within-policy", "Refund is inside the window, ceiling and customer cap.");
@@ -126,7 +98,7 @@ public sealed class PolicyEngine
         if (targetPlan.PriceCents >= currentPlan.PriceCents)
             return PolicyDecision.Allow("plan.upgrade", "Upgrades never move money out and execute directly.");
 
-        return PolicyDecision.Approval("plan.downgrade-needs-review",
+        return PolicyDecision.RequireApproval("plan.downgrade-needs-review",
             "Downgrades imply proration credit, so a human confirms them.");
     }
 

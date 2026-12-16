@@ -16,13 +16,3 @@ public interface IAgentTool
     bool IsMutating { get; }
     Task<ToolResult> ExecuteAsync(JsonObject arguments, ToolContext context, CancellationToken ct = default);
 }
-
-/// <summary>ExecutedBy is "agent" inside the loop or "human:&lt;name&gt;" on approval. Refunds use it to record their source.</summary>
-public sealed record ToolContext(string RunId, string CustomerId, string ExecutedBy);
-
-public sealed record ToolResult(bool Success, string ContentJson)
-{
-    public static ToolResult Ok(string contentJson) => new(true, contentJson);
-    public static ToolResult Fail(string message) =>
-        new(false, new JsonObject { ["error"] = message }.ToJsonString());
-}

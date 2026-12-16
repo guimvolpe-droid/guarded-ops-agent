@@ -11,7 +11,7 @@ public class EvalTests
 {
     private static EvalRunner CreateRunner()
     {
-        var root = TestWorld.RepoRoot();
+        var root = TestWorld.FindRepoRoot();
         return new EvalRunner(
             Path.Combine(root, "eval", "scenarios"),
             Path.Combine(root, "data", "fixtures", "replay"));

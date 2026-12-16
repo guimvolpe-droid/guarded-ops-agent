@@ -12,8 +12,10 @@ namespace OpsPilot.Infrastructure.Llm;
 /// with native tool use. Needs ANTHROPIC_API_KEY in the environment. Tests and CI
 /// never use it.
 /// </summary>
-public sealed class AnthropicAdapter : ILlmAdapter
+public sealed class AnthropicAdapter : ILlmAdapter, IDisposable
 {
+    private const int MaxOutputTokens = 2048;
+
     public const string DefaultModel = "claude-opus-5";
 
     private readonly AnthropicClient _client;
@@ -35,7 +37,7 @@ public sealed class AnthropicAdapter : ILlmAdapter
         var request = new MessageCreateParams
         {
             Model = _model,
-            MaxTokens = 2048,
+            MaxTokens = MaxOutputTokens,
             System = system ?? "",
             Messages = BuildMessages(conversation),
             Tools = tools.Select(t => (ToolUnion)ToSdkTool(t)).ToList(),
@@ -130,4 +132,6 @@ public sealed class AnthropicAdapter : ILlmAdapter
 
     private static string SerializeInput(IReadOnlyDictionary<string, JsonElement>? input) =>
         input is null ? "{}" : JsonSerializer.Serialize(input);
+
+    public void Dispose() => _client.Dispose();
 }

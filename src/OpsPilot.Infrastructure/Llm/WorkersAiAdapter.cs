@@ -1,5 +1,4 @@
 using System.Net.Http.Json;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using OpsPilot.Core.Agent;
 using OpsPilot.Core.Ports;
@@ -59,23 +58,23 @@ public sealed class WorkersAiAdapter : ILlmAdapter
         var calls = new List<ToolCallRequest>();
         if (result["tool_calls"] is JsonArray toolCalls)
         {
-            var i = 0;
+            var index = 0;
             foreach (var node in toolCalls)
             {
                 if (node is not JsonObject call)
                     continue;
                 // Workers AI answers either {name, arguments} or the OpenAI-style
                 // {function: {name, arguments}} depending on the model.
-                var fn = call["function"] as JsonObject ?? call;
-                var name = fn["name"]?.GetValue<string>() ?? "";
-                var argsNode = fn["arguments"];
-                var args = argsNode switch
+                var function = call["function"] as JsonObject ?? call;
+                var name = function["name"]?.GetValue<string>() ?? "";
+                var argumentsNode = function["arguments"];
+                var argumentsJson = argumentsNode switch
                 {
                     null => "{}",
-                    JsonValue v when v.TryGetValue<string>(out var s) => s,
-                    _ => argsNode.ToJsonString(),
+                    JsonValue value when value.TryGetValue<string>(out var rawJson) => rawJson,
+                    _ => argumentsNode.ToJsonString(),
                 };
-                calls.Add(new ToolCallRequest($"cf-{i++}", name, args));
+                calls.Add(new ToolCallRequest($"cf-{index++}", name, argumentsJson));
             }
         }
         return new LlmResponse(text, calls);

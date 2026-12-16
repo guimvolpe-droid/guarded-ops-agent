@@ -7,29 +7,6 @@ using OpsPilot.Core.Tools;
 
 namespace OpsPilot.Core.Agent;
 
-public static class AuditEventTypes
-{
-    public const string RunStarted = "run_started";
-    public const string RunCompleted = "run_completed";
-    public const string RunFailed = "run_failed";
-    public const string LlmResponse = "llm_response";
-    public const string MalformedToolCall = "malformed_tool_call";
-    public const string PolicyDecision = "policy_decision";
-    public const string ToolExecuted = "tool_executed";
-    public const string ActionQueued = "action_queued";
-    public const string ActionDenied = "action_denied";
-    public const string HumanApproved = "human_approved";
-    public const string HumanRejected = "human_rejected";
-}
-
-public sealed record AgentRunOutcome(
-    string RunId,
-    string Reply,
-    IReadOnlyList<string> PendingActionIds,
-    IReadOnlyList<string> ExecutedTools,
-    IReadOnlyList<string> DeniedTools,
-    int MalformedToolCalls);
-
 /// <summary>
 /// The agent loop. Its invariant: a mutating tool call never executes without a
 /// policy decision, and a RequireApproval decision queues the call for a human
@@ -89,7 +66,7 @@ public sealed class AgentRunner
 
         for (var step = 0; step < MaxSteps; step++)
         {
-            var response = await _llm.CompleteAsync(conversation, _tools.Definitions(), ct);
+            var response = await _llm.CompleteAsync(conversation, _tools.GetDefinitions(), ct);
             await AuditAsync(run.Id, "agent", AuditEventTypes.LlmResponse, null, new JsonObject
             {
                 ["step"] = step,

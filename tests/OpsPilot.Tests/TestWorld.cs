@@ -10,33 +10,6 @@ using OpsPilot.Infrastructure.Tools;
 
 namespace OpsPilot.Tests;
 
-public sealed class FixedTimeProvider : TimeProvider
-{
-    public DateTimeOffset Now { get; set; } = new(2026, 7, 31, 12, 0, 0, TimeSpan.Zero);
-    public override DateTimeOffset GetUtcNow() => Now;
-}
-
-/// <summary>An ILlmAdapter scripted inline by a test. Returns the queued responses in order, then a plain text reply.</summary>
-public sealed class ScriptedAdapter : ILlmAdapter
-{
-    private readonly Queue<LlmResponse> _responses;
-
-    public ScriptedAdapter(params LlmResponse[] responses) => _responses = new(responses);
-
-    public List<IReadOnlyList<AgentMessage>> SeenConversations { get; } = new();
-
-    public Task<LlmResponse> CompleteAsync(
-        IReadOnlyList<AgentMessage> conversation,
-        IReadOnlyList<ToolDefinition> tools,
-        CancellationToken ct = default)
-    {
-        SeenConversations.Add(conversation.ToList());
-        if (_responses.Count == 0)
-            return Task.FromResult(LlmResponse.OfText("Script exhausted."));
-        return Task.FromResult(_responses.Dequeue());
-    }
-}
-
 /// <summary>Full object graph over a fresh in-memory SQLite, seeded, with a fixed clock.</summary>
 public sealed class TestWorld : IAsyncDisposable
 {
@@ -76,9 +49,9 @@ public sealed class TestWorld : IAsyncDisposable
         };
     }
 
-    public AgentRunner Runner(ILlmAdapter adapter) => new(adapter, Tools, Policy, Store, Clock);
+    public AgentRunner CreateRunner(ILlmAdapter adapter) => new(adapter, Tools, Policy, Store, Clock);
 
-    public ApprovalService Approvals() => new(Db, Tools, Policy, Store, Clock);
+    public ApprovalService CreateApprovalService() => new(Db, Tools, Policy, Store, Clock);
 
     public async ValueTask DisposeAsync()
     {
@@ -86,7 +59,7 @@ public sealed class TestWorld : IAsyncDisposable
         await Connection.DisposeAsync();
     }
 
-    public static string RepoRoot()
+    public static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)

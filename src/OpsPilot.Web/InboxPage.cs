@@ -9,8 +9,8 @@ namespace OpsPilot.Web;
 /// <summary>The single server-rendered page: pending actions with approve/reject forms.</summary>
 public static class InboxPage
 {
-    public static string Unauthorized() =>
-        Page("<p class=\"empty\">Missing or wrong token. Open <code>/inbox?token=&lt;your demo token&gt;</code>.</p>");
+    public static string RenderUnauthorized() =>
+        RenderLayout("<p class=\"empty\">Missing or wrong token. Open <code>/inbox?token=&lt;your demo token&gt;</code>.</p>");
 
     public static string Render(
         IReadOnlyList<PendingAction> pending,
@@ -20,7 +20,7 @@ public static class InboxPage
     {
         var sb = new StringBuilder();
         if (!string.IsNullOrEmpty(flash))
-            sb.Append($"<p class=\"flash\">{H(flash)}</p>");
+            sb.Append($"<p class=\"flash\">{HtmlEncode(flash)}</p>");
 
         sb.Append($"<h2>Pending approval <span class=\"count\">{pending.Count}</span></h2>");
         if (pending.Count == 0)
@@ -32,21 +32,21 @@ public static class InboxPage
             sb.Append($"""
                 <div class="card">
                   <div class="head">
-                    <span class="tool">{H(action.ToolName)}</span>
-                    <span class="customer">{H(action.CustomerId)}</span>
+                    <span class="tool">{HtmlEncode(action.ToolName)}</span>
+                    <span class="customer">{HtmlEncode(action.CustomerId)}</span>
                     <span class="when">{action.CreatedAt:yyyy-MM-dd HH:mm} UTC</span>
                   </div>
-                  <pre class="args">{H(PrettyJson(action.ArgumentsJson))}</pre>
-                  <p class="reason"><strong>{H(action.RuleId)}</strong> — {H(action.Reason)}</p>
+                  <pre class="args">{HtmlEncode(PrettyJson(action.ArgumentsJson))}</pre>
+                  <p class="reason"><strong>{HtmlEncode(action.RuleId)}</strong> — {HtmlEncode(action.Reason)}</p>
                   <div class="forms">
-                    <form method="post" action="/inbox/{H(action.Id)}/approve">
-                      <input type="hidden" name="token" value="{H(token)}">
+                    <form method="post" action="/inbox/{HtmlEncode(action.Id)}/approve">
+                      <input type="hidden" name="token" value="{HtmlEncode(token)}">
                       <input name="approver" placeholder="your name" required>
                       <input name="note" placeholder="note (optional)">
                       <button class="approve">Approve</button>
                     </form>
-                    <form method="post" action="/inbox/{H(action.Id)}/reject">
-                      <input type="hidden" name="token" value="{H(token)}">
+                    <form method="post" action="/inbox/{HtmlEncode(action.Id)}/reject">
+                      <input type="hidden" name="token" value="{HtmlEncode(token)}">
                       <input name="approver" placeholder="your name" required>
                       <input name="reason" placeholder="reason (required)" required>
                       <button class="reject">Reject</button>
@@ -62,14 +62,14 @@ public static class InboxPage
             foreach (var action in decided)
             {
                 sb.Append(
-                    $"<tr><td>{H(action.ToolName)}</td><td>{H(action.CustomerId)}</td>" +
-                    $"<td class=\"st-{H(action.Status)}\">{H(action.Status)}</td>" +
-                    $"<td>{H(action.DecidedBy ?? "")}</td><td>{H(action.DecisionNote ?? "")}</td></tr>");
+                    $"<tr><td>{HtmlEncode(action.ToolName)}</td><td>{HtmlEncode(action.CustomerId)}</td>" +
+                    $"<td class=\"st-{HtmlEncode(action.Status)}\">{HtmlEncode(action.Status)}</td>" +
+                    $"<td>{HtmlEncode(action.DecidedBy ?? "")}</td><td>{HtmlEncode(action.DecisionNote ?? "")}</td></tr>");
             }
             sb.Append("</table>");
         }
 
-        return Page(sb.ToString());
+        return RenderLayout(sb.ToString());
     }
 
     private static string PrettyJson(string json)
@@ -84,9 +84,9 @@ public static class InboxPage
         }
     }
 
-    private static string H(string value) => WebUtility.HtmlEncode(value);
+    private static string HtmlEncode(string value) => WebUtility.HtmlEncode(value);
 
-    private static string Page(string body) => $$"""
+    private static string RenderLayout(string body) => $$"""
         <!doctype html>
         <html lang="en">
         <head>

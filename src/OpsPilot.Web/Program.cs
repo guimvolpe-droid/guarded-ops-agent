@@ -52,13 +52,17 @@ switch (adapterName)
             config["Llm:Model"]));
         break;
     case "anthropic":
-        builder.Services.AddScoped<ILlmAdapter>(_ => new AnthropicAdapter(config["Llm:Model"]));
+        // Singleton so one SDK client (and its HTTP connections) is reused and disposed at shutdown.
+        builder.Services.AddSingleton<ILlmAdapter>(_ => new AnthropicAdapter(config["Llm:Model"]));
         break;
     default:
         builder.Services.AddSingleton<ILlmAdapter>(_ =>
             new ReplayAdapter(FixtureLocator.Resolve(config["Llm:FixturesDir"])));
         break;
 }
+
+const int MaxAuditEventsReturned = 500;
+const int RecentDecisionsShown = 10;
 
 var app = builder.Build();
 
@@ -72,11 +76,11 @@ using (var scope = app.Services.CreateScope())
 // Demo-only shared token, checked by the approve, reject and inbox endpoints.
 // A real deployment would put OAuth2/OIDC here.
 var demoToken = config["Demo:Token"] ?? "demo-token";
-bool Authorized(HttpRequest request)
+async Task<bool> IsAuthorizedAsync(HttpRequest request, CancellationToken ct)
 {
     var provided = request.Headers["X-Demo-Token"].FirstOrDefault()
         ?? request.Query["token"].FirstOrDefault()
-        ?? (request.HasFormContentType ? request.Form["token"].FirstOrDefault() : null);
+        ?? (request.HasFormContentType ? (await request.ReadFormAsync(ct))["token"].FirstOrDefault() : null);
     return provided == demoToken;
 }
 
@@ -103,7 +107,7 @@ app.MapGet("/api/approvals", async (string? status, ApprovalService approvals, C
 app.MapPost("/api/approvals/{id}/approve", async (
     string id, DecisionRequest decision, HttpRequest request, ApprovalService approvals, CancellationToken ct) =>
 {
-    if (!Authorized(request))
+    if (!await IsAuthorizedAsync(request, ct))
         return Results.Unauthorized();
     if (string.IsNullOrWhiteSpace(decision.Approver))
         return Results.BadRequest(new { error = "approver is required." });
@@ -114,7 +118,7 @@ app.MapPost("/api/approvals/{id}/approve", async (
 app.MapPost("/api/approvals/{id}/reject", async (
     string id, DecisionRequest decision, HttpRequest request, ApprovalService approvals, CancellationToken ct) =>
 {
-    if (!Authorized(request))
+    if (!await IsAuthorizedAsync(request, ct))
         return Results.Unauthorized();
     if (string.IsNullOrWhiteSpace(decision.Approver) || string.IsNullOrWhiteSpace(decision.Reason))
         return Results.BadRequest(new { error = "approver and reason are required." });
@@ -127,18 +131,18 @@ app.MapGet("/api/audit", async (string? runId, OpsDbContext db, CancellationToke
     var query = db.AuditEvents.AsNoTracking().OrderBy(a => a.Id).AsQueryable();
     if (runId is not null)
         query = query.Where(a => a.RunId == runId);
-    return Results.Ok(await query.Take(500).ToListAsync(ct));
+    return Results.Ok(await query.Take(MaxAuditEventsReturned).ToListAsync(ct));
 });
 
 // The one-page approval inbox: server-rendered, no scripts, forms only.
 app.MapGet("/inbox", async (HttpRequest request, ApprovalService approvals, string? message, CancellationToken ct) =>
 {
-    if (!Authorized(request))
-        return Results.Content(InboxPage.Unauthorized(), "text/html");
+    if (!await IsAuthorizedAsync(request, ct))
+        return Results.Content(InboxPage.RenderUnauthorized(), "text/html");
     var pending = await approvals.ListAsync(PendingActionStatus.Pending, ct);
     var decided = (await approvals.ListAsync(ct: ct))
         .Where(a => a.Status != PendingActionStatus.Pending)
-        .Take(10)
+        .Take(RecentDecisionsShown)
         .ToList();
     var token = request.Query["token"].FirstOrDefault() ?? "";
     return Results.Content(InboxPage.Render(pending, decided, token, message), "text/html");
@@ -146,7 +150,7 @@ app.MapGet("/inbox", async (HttpRequest request, ApprovalService approvals, stri
 
 app.MapPost("/inbox/{id}/approve", async (string id, HttpRequest request, ApprovalService approvals, CancellationToken ct) =>
 {
-    if (!Authorized(request))
+    if (!await IsAuthorizedAsync(request, ct))
         return Results.Unauthorized();
     var form = await request.ReadFormAsync(ct);
     var approver = form["approver"].FirstOrDefault() ?? "";
@@ -159,7 +163,7 @@ app.MapPost("/inbox/{id}/approve", async (string id, HttpRequest request, Approv
 
 app.MapPost("/inbox/{id}/reject", async (string id, HttpRequest request, ApprovalService approvals, CancellationToken ct) =>
 {
-    if (!Authorized(request))
+    if (!await IsAuthorizedAsync(request, ct))
         return Results.Unauthorized();
     var form = await request.ReadFormAsync(ct);
     var approver = form["approver"].FirstOrDefault() ?? "";
@@ -172,8 +176,5 @@ app.MapPost("/inbox/{id}/reject", async (string id, HttpRequest request, Approva
 });
 
 app.Run();
-
-public sealed record AskRequest(string CustomerId, string Message);
-public sealed record DecisionRequest(string Approver, string? Note = null, string? Reason = null);
 
 public partial class Program { }

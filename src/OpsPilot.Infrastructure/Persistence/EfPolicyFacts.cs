@@ -18,7 +18,7 @@ public sealed class EfPolicyFacts : IPolicyFacts
 
     public Task<Subscription?> GetActiveSubscriptionAsync(string customerId, CancellationToken ct = default) =>
         _db.Subscriptions.AsNoTracking()
-            .FirstOrDefaultAsync(s => s.CustomerId == customerId && s.Status == "active", ct);
+            .FirstOrDefaultAsync(s => s.CustomerId == customerId && s.Status == SubscriptionStatus.Active, ct);
 
     public async Task<long> GetCustomerRefundTotalSinceAsync(
         string customerId, DateTimeOffset since, CancellationToken ct = default)
@@ -28,36 +28,5 @@ public sealed class EfPolicyFacts : IPolicyFacts
             .Select(r => r.AmountCents)
             .ToListAsync(ct);
         return amounts.Sum();
-    }
-}
-
-public sealed class EfActionStore : IActionStore
-{
-    private readonly OpsDbContext _db;
-
-    public EfActionStore(OpsDbContext db) => _db = db;
-
-    public async Task SaveRunAsync(AgentRun run, CancellationToken ct = default)
-    {
-        _db.AgentRuns.Add(run);
-        await _db.SaveChangesAsync(ct);
-    }
-
-    public async Task UpdateRunAsync(AgentRun run, CancellationToken ct = default)
-    {
-        _db.AgentRuns.Update(run);
-        await _db.SaveChangesAsync(ct);
-    }
-
-    public async Task SavePendingActionAsync(PendingAction action, CancellationToken ct = default)
-    {
-        _db.PendingActions.Add(action);
-        await _db.SaveChangesAsync(ct);
-    }
-
-    public async Task AppendAuditAsync(AuditEvent auditEvent, CancellationToken ct = default)
-    {
-        _db.AuditEvents.Add(auditEvent);
-        await _db.SaveChangesAsync(ct);
     }
 }

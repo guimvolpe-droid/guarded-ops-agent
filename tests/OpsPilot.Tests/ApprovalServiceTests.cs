@@ -13,7 +13,7 @@ public class ApprovalServiceTests
             new LlmResponse(null, [new ToolCallRequest("c1", "issue_refund",
                 $$"""{"payment_id":"{{paymentId}}","amount_cents":{{amountCents}}}""")]),
             LlmResponse.OfText("Queued."));
-        var outcome = await world.Runner(adapter).RunAsync("cust-001", $"refund {paymentId}");
+        var outcome = await world.CreateRunner(adapter).RunAsync("cust-001", $"refund {paymentId}");
         return await world.Db.PendingActions.SingleAsync(a => a.Id == outcome.PendingActionIds.Single());
     }
 
@@ -23,7 +23,7 @@ public class ApprovalServiceTests
         await using var world = await TestWorld.CreateAsync();
         var action = await QueueRefundAsync(world, "pay-102", 19900);
 
-        var result = await world.Approvals().ApproveAsync(action.Id, "guilherme", "verified with finance");
+        var result = await world.CreateApprovalService().ApproveAsync(action.Id, "guilherme", "verified with finance");
 
         Assert.True(result.Success);
         Assert.Equal(PendingActionStatus.Approved, result.Action!.Status);
@@ -42,7 +42,7 @@ public class ApprovalServiceTests
         await using var world = await TestWorld.CreateAsync();
         var action = await QueueRefundAsync(world, "pay-102", 19900);
 
-        var result = await world.Approvals().RejectAsync(action.Id, "guilherme", "customer already compensated");
+        var result = await world.CreateApprovalService().RejectAsync(action.Id, "guilherme", "customer already compensated");
 
         Assert.True(result.Success);
         Assert.Equal(PendingActionStatus.Rejected, result.Action!.Status);
@@ -56,7 +56,7 @@ public class ApprovalServiceTests
         await using var world = await TestWorld.CreateAsync();
         var action = await QueueRefundAsync(world, "pay-102", 19900);
 
-        var result = await world.Approvals().RejectAsync(action.Id, "guilherme", " ");
+        var result = await world.CreateApprovalService().RejectAsync(action.Id, "guilherme", " ");
 
         Assert.False(result.Success);
         Assert.Equal(PendingActionStatus.Pending,
@@ -68,9 +68,9 @@ public class ApprovalServiceTests
     {
         await using var world = await TestWorld.CreateAsync();
         var action = await QueueRefundAsync(world, "pay-102", 19900);
-        await world.Approvals().ApproveAsync(action.Id, "guilherme", null);
+        await world.CreateApprovalService().ApproveAsync(action.Id, "guilherme", null);
 
-        var second = await world.Approvals().ApproveAsync(action.Id, "guilherme", null);
+        var second = await world.CreateApprovalService().ApproveAsync(action.Id, "guilherme", null);
 
         Assert.False(second.Success);
         Assert.Contains("already", second.Message);
@@ -81,7 +81,7 @@ public class ApprovalServiceTests
     public async Task Approving_an_unknown_action_fails_cleanly()
     {
         await using var world = await TestWorld.CreateAsync();
-        var result = await world.Approvals().ApproveAsync("pa-nope", "guilherme", null);
+        var result = await world.CreateApprovalService().ApproveAsync("pa-nope", "guilherme", null);
         Assert.False(result.Success);
         Assert.Null(result.Action);
     }
@@ -97,7 +97,7 @@ public class ApprovalServiceTests
         payment.RefundedCents = payment.AmountCents;
         await world.Db.SaveChangesAsync();
 
-        var result = await world.Approvals().ApproveAsync(action.Id, "guilherme", null);
+        var result = await world.CreateApprovalService().ApproveAsync(action.Id, "guilherme", null);
 
         Assert.False(result.Success);
         Assert.Contains("refund.over-remaining", result.Message);

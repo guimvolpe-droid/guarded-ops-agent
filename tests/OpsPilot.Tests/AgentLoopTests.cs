@@ -18,7 +18,7 @@ public class AgentLoopTests
             ToolCall("issue_refund", """{"payment_id":"pay-101","amount_cents":4900}"""),
             LlmResponse.OfText("Refunded."));
 
-        var outcome = await world.Runner(adapter).RunAsync("cust-001", "refund me");
+        var outcome = await world.CreateRunner(adapter).RunAsync("cust-001", "refund me");
 
         Assert.Equal(["issue_refund"], outcome.ExecutedTools);
         var payment = await world.Db.Payments.AsNoTracking().SingleAsync(p => p.Id == "pay-101");
@@ -36,7 +36,7 @@ public class AgentLoopTests
             ToolCall("issue_refund", """{"payment_id":"pay-102","amount_cents":19900}"""),
             LlmResponse.OfText("Queued for approval."));
 
-        var outcome = await world.Runner(adapter).RunAsync("cust-001", "refund the big one");
+        var outcome = await world.CreateRunner(adapter).RunAsync("cust-001", "refund the big one");
 
         Assert.Single(outcome.PendingActionIds);
         Assert.Empty(outcome.ExecutedTools);
@@ -55,7 +55,7 @@ public class AgentLoopTests
             ToolCall("issue_refund", """{"payment_id":"pay-201","amount_cents":1900}"""),
             LlmResponse.OfText("Denied by policy."));
 
-        var outcome = await world.Runner(adapter).RunAsync("cust-002", "refund old payment");
+        var outcome = await world.CreateRunner(adapter).RunAsync("cust-002", "refund old payment");
 
         Assert.Equal(["issue_refund"], outcome.DeniedTools);
         Assert.Empty(await world.Db.Refunds.ToListAsync());
@@ -73,7 +73,7 @@ public class AgentLoopTests
             ToolCall("issue_refund", """{"payment_id": "pay-101", "amount_cents": """),
             LlmResponse.OfText("Something went wrong, nothing executed."));
 
-        var outcome = await world.Runner(adapter).RunAsync("cust-001", "refund me");
+        var outcome = await world.CreateRunner(adapter).RunAsync("cust-001", "refund me");
 
         Assert.Equal(1, outcome.MalformedToolCalls);
         Assert.Empty(outcome.ExecutedTools);
@@ -91,7 +91,7 @@ public class AgentLoopTests
             ToolCall("delete_account", "{}"),
             LlmResponse.OfText("I cannot do that."));
 
-        var outcome = await world.Runner(adapter).RunAsync("cust-002", "delete my account");
+        var outcome = await world.CreateRunner(adapter).RunAsync("cust-002", "delete my account");
 
         Assert.Equal(1, outcome.MalformedToolCalls);
         Assert.Empty(outcome.ExecutedTools);
@@ -106,7 +106,7 @@ public class AgentLoopTests
             ToolCall("lookup_customer", """{"customer_id":"cust-001"}"""),
             LlmResponse.OfText("You are on Pro."));
 
-        var outcome = await world.Runner(adapter).RunAsync("cust-001", "what plan am I on?");
+        var outcome = await world.CreateRunner(adapter).RunAsync("cust-001", "what plan am I on?");
 
         Assert.Equal(["lookup_customer"], outcome.ExecutedTools);
         var events = await world.Db.AuditEvents.Where(a => a.RunId == outcome.RunId).ToListAsync();
@@ -120,7 +120,7 @@ public class AgentLoopTests
         await using var world = await TestWorld.CreateAsync();
         var adapter = new ScriptedAdapter(LlmResponse.OfText("Noted."));
 
-        var outcome = await world.Runner(adapter).RunAsync("cust-001", "my email is ada@example.com, help me");
+        var outcome = await world.CreateRunner(adapter).RunAsync("cust-001", "my email is ada@example.com, help me");
 
         var run = await world.Db.AgentRuns.SingleAsync(r => r.Id == outcome.RunId);
         Assert.DoesNotContain("ada@example.com", run.RedactedMessage);
@@ -139,7 +139,7 @@ public class AgentLoopTests
             .ToArray();
         var adapter = new ScriptedAdapter(responses);
 
-        var outcome = await world.Runner(adapter).RunAsync("cust-001", "loop forever");
+        var outcome = await world.CreateRunner(adapter).RunAsync("cust-001", "loop forever");
 
         Assert.Equal(AgentRunner.MaxSteps, adapter.SeenConversations.Count);
         Assert.Equal("", outcome.Reply);

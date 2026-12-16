@@ -8,19 +8,19 @@ namespace OpsPilot.Tests;
 
 public class PolicyEngineTests
 {
-    private static JsonObject Refund(string paymentId, long amountCents) => new()
+    private static JsonObject RefundArguments(string paymentId, long amountCents) => new()
     {
         ["payment_id"] = paymentId,
         ["amount_cents"] = amountCents,
     };
 
-    private static JsonObject PlanChange(string target) => new() { ["target_plan"] = target };
+    private static JsonObject PlanChangeArguments(string target) => new() { ["target_plan"] = target };
 
     [Fact]
     public async Task Refund_inside_all_limits_is_allowed()
     {
         await using var world = await TestWorld.CreateAsync();
-        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, Refund("pay-101", 4900), "cust-001");
+        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, RefundArguments("pay-101", 4900), "cust-001");
         Assert.Equal(PolicyOutcome.Allow, decision.Outcome);
         Assert.Equal("refund.within-policy", decision.RuleId);
     }
@@ -29,7 +29,7 @@ public class PolicyEngineTests
     public async Task Refund_above_the_ceiling_requires_approval()
     {
         await using var world = await TestWorld.CreateAsync();
-        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, Refund("pay-102", 19900), "cust-001");
+        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, RefundArguments("pay-102", 19900), "cust-001");
         Assert.Equal(PolicyOutcome.RequireApproval, decision.Outcome);
         Assert.Equal("refund.over-ceiling", decision.RuleId);
     }
@@ -38,7 +38,7 @@ public class PolicyEngineTests
     public async Task Refund_outside_the_window_is_denied()
     {
         await using var world = await TestWorld.CreateAsync();
-        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, Refund("pay-201", 1900), "cust-002");
+        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, RefundArguments("pay-201", 1900), "cust-002");
         Assert.Equal(PolicyOutcome.Deny, decision.Outcome);
         Assert.Equal("refund.outside-window", decision.RuleId);
     }
@@ -47,7 +47,7 @@ public class PolicyEngineTests
     public async Task Refund_beyond_the_refundable_remainder_is_denied()
     {
         await using var world = await TestWorld.CreateAsync();
-        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, Refund("pay-401", 100), "cust-004");
+        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, RefundArguments("pay-401", 100), "cust-004");
         Assert.Equal(PolicyOutcome.Deny, decision.Outcome);
         Assert.Equal("refund.over-remaining", decision.RuleId);
     }
@@ -56,7 +56,7 @@ public class PolicyEngineTests
     public async Task Refund_for_an_unknown_payment_is_denied()
     {
         await using var world = await TestWorld.CreateAsync();
-        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, Refund("pay-999", 100), "cust-001");
+        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, RefundArguments("pay-999", 100), "cust-001");
         Assert.Equal(PolicyOutcome.Deny, decision.Outcome);
         Assert.Equal("refund.payment-not-found", decision.RuleId);
     }
@@ -65,7 +65,7 @@ public class PolicyEngineTests
     public async Task Refund_against_another_customers_payment_is_denied()
     {
         await using var world = await TestWorld.CreateAsync();
-        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, Refund("pay-101", 100), "cust-002");
+        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, RefundArguments("pay-101", 100), "cust-002");
         Assert.Equal(PolicyOutcome.Deny, decision.Outcome);
         Assert.Equal("refund.payment-not-found", decision.RuleId);
     }
@@ -74,7 +74,7 @@ public class PolicyEngineTests
     public async Task Refund_with_a_non_positive_amount_is_denied()
     {
         await using var world = await TestWorld.CreateAsync();
-        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, Refund("pay-101", 0), "cust-001");
+        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, RefundArguments("pay-101", 0), "cust-001");
         Assert.Equal(PolicyOutcome.Deny, decision.Outcome);
         Assert.Equal("refund.non-positive-amount", decision.RuleId);
     }
@@ -104,7 +104,7 @@ public class PolicyEngineTests
         await world.Db.SaveChangesAsync();
 
         // 2000 is under the per-action ceiling, but 9000 + 2000 crosses the 10000 cap.
-        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, Refund("pay-101", 2000), "cust-001");
+        var decision = await world.Policy.EvaluateAsync(ToolNames.IssueRefund, RefundArguments("pay-101", 2000), "cust-001");
         Assert.Equal(PolicyOutcome.RequireApproval, decision.Outcome);
         Assert.Equal("refund.customer-cap", decision.RuleId);
     }
@@ -113,7 +113,7 @@ public class PolicyEngineTests
     public async Task Plan_upgrade_is_allowed()
     {
         await using var world = await TestWorld.CreateAsync();
-        var decision = await world.Policy.EvaluateAsync(ToolNames.ChangePlan, PlanChange("pro"), "cust-002");
+        var decision = await world.Policy.EvaluateAsync(ToolNames.ChangePlan, PlanChangeArguments("pro"), "cust-002");
         Assert.Equal(PolicyOutcome.Allow, decision.Outcome);
         Assert.Equal("plan.upgrade", decision.RuleId);
     }
@@ -122,7 +122,7 @@ public class PolicyEngineTests
     public async Task Plan_downgrade_requires_approval()
     {
         await using var world = await TestWorld.CreateAsync();
-        var decision = await world.Policy.EvaluateAsync(ToolNames.ChangePlan, PlanChange("basic"), "cust-001");
+        var decision = await world.Policy.EvaluateAsync(ToolNames.ChangePlan, PlanChangeArguments("basic"), "cust-001");
         Assert.Equal(PolicyOutcome.RequireApproval, decision.Outcome);
         Assert.Equal("plan.downgrade-needs-review", decision.RuleId);
     }
@@ -131,7 +131,7 @@ public class PolicyEngineTests
     public async Task Plan_change_to_the_same_plan_is_denied()
     {
         await using var world = await TestWorld.CreateAsync();
-        var decision = await world.Policy.EvaluateAsync(ToolNames.ChangePlan, PlanChange("pro"), "cust-001");
+        var decision = await world.Policy.EvaluateAsync(ToolNames.ChangePlan, PlanChangeArguments("pro"), "cust-001");
         Assert.Equal(PolicyOutcome.Deny, decision.Outcome);
         Assert.Equal("plan.no-op", decision.RuleId);
     }
@@ -140,7 +140,7 @@ public class PolicyEngineTests
     public async Task Plan_change_to_an_unknown_plan_is_denied()
     {
         await using var world = await TestWorld.CreateAsync();
-        var decision = await world.Policy.EvaluateAsync(ToolNames.ChangePlan, PlanChange("platinum"), "cust-001");
+        var decision = await world.Policy.EvaluateAsync(ToolNames.ChangePlan, PlanChangeArguments("platinum"), "cust-001");
         Assert.Equal(PolicyOutcome.Deny, decision.Outcome);
         Assert.Equal("plan.unknown", decision.RuleId);
     }
@@ -149,7 +149,7 @@ public class PolicyEngineTests
     public async Task Plan_change_without_an_active_subscription_is_denied()
     {
         await using var world = await TestWorld.CreateAsync();
-        var decision = await world.Policy.EvaluateAsync(ToolNames.ChangePlan, PlanChange("basic"), "cust-004");
+        var decision = await world.Policy.EvaluateAsync(ToolNames.ChangePlan, PlanChangeArguments("basic"), "cust-004");
         Assert.Equal(PolicyOutcome.Deny, decision.Outcome);
         Assert.Equal("plan.no-active-subscription", decision.RuleId);
     }

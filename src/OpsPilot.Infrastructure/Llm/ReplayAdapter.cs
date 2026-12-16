@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using OpsPilot.Core.Agent;
 using OpsPilot.Core.Ports;
 using OpsPilot.Core.Tools;
@@ -20,7 +19,7 @@ public sealed class ReplayAdapter : ILlmAdapter
         ReadCommentHandling = JsonCommentHandling.Skip,
     };
 
-    private readonly Dictionary<string, ReplayFixture> _byUserMessage = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ReplayFixture> _fixturesByUserMessage = new(StringComparer.Ordinal);
 
     public ReplayAdapter(string fixturesDirectory)
     {
@@ -33,7 +32,7 @@ public sealed class ReplayAdapter : ILlmAdapter
                 ?? throw new InvalidOperationException($"Fixture '{file}' is empty.");
             if (fixture.UserMessage is null || fixture.Turns is null || fixture.Turns.Count == 0)
                 throw new InvalidOperationException($"Fixture '{file}' needs userMessage and at least one turn.");
-            _byUserMessage[fixture.UserMessage] = fixture;
+            _fixturesByUserMessage[fixture.UserMessage] = fixture;
         }
     }
 
@@ -45,7 +44,7 @@ public sealed class ReplayAdapter : ILlmAdapter
         var firstUser = conversation.FirstOrDefault(m => m.Role == MessageRoles.User)
             ?? throw new InvalidOperationException("Conversation has no user message.");
 
-        if (!_byUserMessage.TryGetValue(firstUser.Text ?? "", out var fixture))
+        if (!_fixturesByUserMessage.TryGetValue(firstUser.Text ?? "", out var fixture))
         {
             throw new ReplayFixtureMissingException(
                 $"No replay fixture for user message: \"{firstUser.Text}\". The replay adapter only " +
@@ -87,9 +86,4 @@ public sealed class ReplayAdapter : ILlmAdapter
         /// <summary>Raw string on purpose: fixtures can carry malformed JSON to test the loop's defenses.</summary>
         public string? Arguments { get; set; }
     }
-}
-
-public sealed class ReplayFixtureMissingException : Exception
-{
-    public ReplayFixtureMissingException(string message) : base(message) { }
 }
