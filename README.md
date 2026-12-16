@@ -11,6 +11,20 @@ lands in an append-only audit log.
 
 ![Approval inbox: actions the agent proposed and policy refused to auto-execute](docs/assets/approval-inbox.png)
 
+## Stack
+
+| Layer | Technology |
+|---|---|
+| Language and runtime | C# on .NET 8 |
+| Architecture | Clean Architecture in four projects. `OpsPilot.Core` holds the domain, policy engine, agent loop and ports, with no reference to infrastructure. `OpsPilot.Infrastructure` holds EF Core, the LLM adapters, the tools and the approval service. `OpsPilot.Web` and `OpsPilot.Cli` are the two entry points |
+| Web | ASP.NET Core Minimal APIs and a server-rendered approval inbox |
+| Data | EF Core 8 with SQLite (default, exercised in tests) and PostgreSQL through Npgsql (config switch, not exercised yet) |
+| LLM | Replay adapter with recorded conversations (offline, the default), Claude through the official `Anthropic` .NET SDK with native tool use, Cloudflare Workers AI over REST function calling |
+| Tests | xUnit, 51 tests, including the end-to-end approval flow over real HTTP with `Microsoft.AspNetCore.Mvc.Testing` |
+| Eval | `OpsPilot.Cli -- eval`, 15 replay scenarios checked against the database |
+| Packaging | Multi-stage Dockerfile (SDK build, ASP.NET runtime) and docker-compose |
+| CI | GitHub Actions on `ubuntu-latest`: build, tests and the safety eval, offline, no secrets |
+
 ## Why
 
 Support agents that only answer questions are easy. Agents that resolve tickets have
